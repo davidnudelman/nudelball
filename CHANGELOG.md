@@ -12,7 +12,7 @@ The Books Balance. An economy and fitness pass.
 - **Sponsors** pay $1,250, $2,000 and $3,750 a season (were $500, $1,000 and $2,000)
 - **Wages by age**: 15% less at 31 to 32, 30% less at 33 to 34, 45% less from 35
 - **Ageing**: one decline roll a season instead of two stacked rolls
-- **Division 4 income**: base gate up from $700 to $750 and weekly TV money from $150 to $170
+- **Division 3 and 4 income**: base gate up to $1,050 and $750 (were $1,000 and $700), weekly TV money up to $245 and $170 (were $220 and $150)
 - **Out of work**: the dashboard shows only the job offers, and the header reads "No club"
 - **Club badges** no longer have a pale vertical stripe behind the city mark
 - **Season accounts** list facility and scouting spending, and open each season with the prize, sponsor and stadium money paid between seasons

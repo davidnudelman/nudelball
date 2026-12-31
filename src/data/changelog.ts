@@ -22,7 +22,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       "Faster recovery: 8 stamina back in the week after playing, 20 for a match sat out, and 40 for each further match in a row rested",
       "Sponsor deals pay more: $1,250, $2,000 and $3,750 a season",
       "Veterans cost less: wages drop after 30, and age now takes one decline roll a season instead of two",
-      "Division 4 clubs earn a little more at the gate and from TV",
+      "Division 3 and 4 clubs earn a little more at the gate and from TV",
       "Cleaner club badges, without the pale vertical stripe",
       "Out of work: the dashboard shows only your job offers until you pick a club",
       "Season accounts list facility and scouting spending, and open each season with prize and sponsor money already paid",
