@@ -6,7 +6,7 @@
  */
 
 import type { GameState, Settings, Team, Fixture, SeasonRecapData } from '../../types';
-import { SEASON_WEEKS, FORMATIONS, MORALE_MAX, SCOUT_COSTS } from '../../config';
+import { SEASON_WEEKS, FORMATIONS, MORALE_MAX, SCOUT_COSTS, PROMOTION_SPOTS, RELEGATION_SPOTS } from '../../config';
 import { teamLabel, plateColors, teamLogo } from '../../utils/helpers';
 import { icon } from '../../assets/icons';
 import { t } from '../../data/i18n';
@@ -81,7 +81,8 @@ export function buildTableHTML(
 
   divTeams.forEach((tm, i) => {
     const pos = i + 1;
-    const cls = (pos <= 2 ? 'promote' : '') + (pos >= divTeams.length - 1 ? ' relegate' : '');
+    const cls = (div > 1 && pos <= PROMOTION_SPOTS ? 'promote' : div === 1 && pos === 1 ? 'promote' : '') +
+      (pos > divTeams.length - RELEGATION_SPOTS ? ' relegate' : '');
     const pr = tm.id === G.playerTeamId ? 'player-row' : '';
     const st = tm.seasonStats;
     const gd = st.gf - st.ga;

@@ -67,6 +67,7 @@ import {
 } from '../config';
 import { getOopPenalty, playerOvr, rand, clamp, pick } from './player';
 import { buildMatchTimeline } from './match-sim';
+import { decayAttribute, trainAttribute } from './attributes';
 import type { SimCardInput } from './match-sim';
 
 // ---------------------------------------------------------------------------
@@ -290,8 +291,8 @@ export const selectAITactic = (
     return (b.seasonStats.gf - b.seasonStats.ga) - (a.seasonStats.gf - a.seasonStats.ga);
   });
   const pos = sorted.findIndex(t => t.id === team.id);
-  const isBottom = pos >= sorted.length - 2;
-  const isTop = pos <= 1;
+  const isBottom = pos >= sorted.length - 4;
+  const isTop = pos <= 3;
 
   /* Much weaker: defend */
   if (ratio < 0.85) return isHome ? 'counter' : 'defensive';
@@ -563,14 +564,14 @@ export const applyStaminaChanges = (team: Team, staminaMult = 1.0): MatchInjury[
     }
 
     if (p.selected) {
-      (p as any).matchesPlayed = ((p as any).matchesPlayed || 0) + 1;
+      p.matchesPlayed = (p.matchesPlayed || 0) + 1;
       const drain = Math.round(rand(8, 15) * staminaMult);
       p.stamina = Math.max(10, p.stamina - drain);
       p.benchStreak = 0;
 
       /* Skill degradation when exhausted (25% chance) */
       if (p.stamina < 50 && Math.random() < 0.25) {
-        p.skill = Math.max(1, p.skill - 1);
+        decayAttribute(p, true);
       }
 
       /* Injury roll */
@@ -595,9 +596,9 @@ export const applyStaminaChanges = (team: Team, staminaMult = 1.0): MatchInjury[
 
       /* Skill growth from rest (reduced rates) */
       if (p.benchStreak >= 2 && Math.random() < 0.30) {
-        p.skill = clamp(p.skill + 1, 1, 50);
+        trainAttribute(p);
       } else if (p.benchStreak === 1 && Math.random() < 0.09) {
-        p.skill = clamp(p.skill + 1, 1, 50);
+        trainAttribute(p);
       }
     }
   }

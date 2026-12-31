@@ -32,6 +32,7 @@ import {
   DEADLINE_DAY_EXTRA_AGENTS,
 } from '../config';
 import { clamp, genName, pick, rand } from './player';
+import { ensureAttrs } from './attributes';
 
 // ---------------------------------------------------------------------------
 // Market Value Calculations
@@ -187,6 +188,8 @@ export const signPlayer = (G: GameState, faIdx: number): boolean => {
     name: fa.name,
     pos: fa.pos,
     skill: fa.skill,
+    attrs: fa.attrs ? { ...fa.attrs } : undefined,
+    role: fa.role,
     stamina: fa.stamina || 100,
     benchStreak: 0,
     assignedPos: null,
@@ -254,6 +257,8 @@ export const sellPlayer = (G: GameState, playerIdx: number): boolean => {
     name: p.name,
     pos: p.pos,
     skill: p.skill,
+    attrs: p.attrs ? { ...p.attrs } : undefined,
+    role: p.role,
     stamina: 100,
     benchStreak: 0,
     assignedPos: null,
@@ -327,6 +332,8 @@ export const aiDoTransfers = (G: GameState): void => {
         name: sold.name,
         pos: sold.pos,
         skill: sold.skill,
+        attrs: sold.attrs ? { ...sold.attrs } : undefined,
+        role: sold.role,
         stamina: 100,
         benchStreak: 0,
         assignedPos: null,
@@ -384,6 +391,8 @@ export const aiDoTransfers = (G: GameState): void => {
           name: fa.name,
           pos: fa.pos,
           skill: fa.skill,
+          attrs: fa.attrs ? { ...fa.attrs } : undefined,
+          role: fa.role,
           stamina: 100,
           benchStreak: 0,
           assignedPos: null,
@@ -546,6 +555,8 @@ export const buyFromTeam = (
     name: p.name,
     pos: p.pos,
     skill: p.skill,
+    attrs: p.attrs ? { ...p.attrs } : undefined,
+    role: p.role,
     stamina: 100,
     benchStreak: 0,
     assignedPos: null,
@@ -632,6 +643,7 @@ export const loanPlayer = (G: GameState, fromTeamId: number, playerName: string,
 
   pt.players.push({
     name: p.name, pos: p.pos, skill: p.skill, stamina: 100,
+    attrs: p.attrs ? { ...p.attrs } : undefined, role: p.role,
     benchStreak: 0, assignedPos: null, selected: false,
     age: p.age || 25, injuredFor: 0,
     careerGoals: p.careerGoals || 0, careerApps: p.careerApps || 0,

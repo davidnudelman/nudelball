@@ -262,8 +262,8 @@ describe('SQUAD_COMP', () => {
    SEASON & CALENDAR
    ================================================================ */
 describe('Season & Calendar constants', () => {
-  it('SEASON_WEEKS = 14 (for 8 teams)', () => {
-    expect(SEASON_WEEKS).toBe(14);
+  it('SEASON_WEEKS = 30 (for 16 teams)', () => {
+    expect(SEASON_WEEKS).toBe(30);
   });
 
   it('TOTAL_SEASON_WEEKS >= SEASON_WEEKS', () => {

@@ -25,6 +25,8 @@ import type {
 } from '../types';
 import {
   FORMATIONS,
+  PROMOTION_SPOTS,
+  RELEGATION_SPOTS,
   PARACHUTE_PAYMENT,
   PRIZE_MONEY,
   SOLIDARITY_PAYMENT,
@@ -43,6 +45,7 @@ import {
 } from '../config';
 import { applyDevelopmentCurve, agePlayer, genName, genSkill, makePlayer, rand } from './player';
 import { getTeamPowerLevels } from './match';
+import { adjustSkill } from './attributes';
 import { emptyStats, generateFixtures, getSortedDiv } from './league';
 import { logoSignature, randomTeamLogo } from '../assets/logos';
 import {
@@ -308,25 +311,18 @@ export const endOfSeason = (G: GameState): {
     const sorted = getSortedDiv(G, d);
 
     /* Promotion: top 2 from divisions 2-4 go up */
-    if (d > 1 && sorted.length >= 2) {
-      moves.push({ team: sorted[0], from: d, to: d - 1, type: 'promote' });
-      moves.push({ team: sorted[1], from: d, to: d - 1, type: 'promote' });
+    const spots = Math.min(PROMOTION_SPOTS, Math.floor(sorted.length / 2));
+    const drops = Math.min(RELEGATION_SPOTS, Math.floor(sorted.length / 2));
+    if (d > 1) {
+      for (let i = 0; i < spots; i++) {
+        moves.push({ team: sorted[i], from: d, to: d - 1, type: 'promote' });
+      }
     }
-
-    /* Relegation: bottom 2 from divisions 1-3 go down */
-    if (d < 4 && sorted.length >= 2) {
-      moves.push({ team: sorted[sorted.length - 2], from: d, to: d + 1, type: 'relegate' });
-      moves.push({ team: sorted[sorted.length - 1], from: d, to: d + 1, type: 'relegate' });
-    }
-
-    /* Division 4 bottom 2 exit the league entirely */
-    if (d === 4 && sorted.length >= 2) {
-      moves.push({ team: sorted[sorted.length - 2], from: d, to: 0, type: 'out' });
-      moves.push({ team: sorted[sorted.length - 1], from: d, to: 0, type: 'out' });
+    for (let i = sorted.length - drops; i < sorted.length; i++) {
+      if (d < 4) moves.push({ team: sorted[i], from: d, to: d + 1, type: 'relegate' });
+      else moves.push({ team: sorted[i], from: d, to: 0, type: 'out' });
     }
   }
-
-  /* ---- Apply moves ---- */
   for (const m of moves) {
     if (m.to === 0) {
       /* Team exits the league — save to return pool */
@@ -381,7 +377,7 @@ export const endOfSeason = (G: GameState): {
       enteringTeams.push(G.returnPool.splice(i, 1)[0]);
     }
   }
-  while (enteringTeams.length < 2 && G.waitingPool.length > 0) {
+  while (enteringTeams.length < RELEGATION_SPOTS && G.waitingPool.length > 0) {
     enteringTeams.push(G.waitingPool.shift()!);
   }
 
@@ -615,7 +611,7 @@ export const startNewSeason = (G: GameState): void => {
           const tm = G.teams[top.teamId];
           if (!tm) continue;
           const player = tm.players.find(p => p.name === top.name);
-          if (player) player.skill = Math.min(50, player.skill + 1);
+          if (player) adjustSkill(player, 1);
         }
       }
     }
@@ -627,14 +623,14 @@ export const startNewSeason = (G: GameState): void => {
     let bestPlayer: Player | null = null;
     let bestCount = 0;
     for (const p of tm.players) {
-      const mp = (p as any).matchesPlayed || 0;
+      const mp = p.matchesPlayed || 0;
       if (mp > bestCount) {
         bestCount = mp;
         bestPlayer = p;
       }
     }
     if (bestPlayer && bestCount > 0) {
-      bestPlayer.skill = Math.min(50, bestPlayer.skill + 1);
+      adjustSkill(bestPlayer, 1);
     }
   }
 
@@ -662,11 +658,11 @@ export const startNewSeason = (G: GameState): void => {
 
       /* Legacy skill decline (kept for backward compatibility with existing balance) */
       if (p.age >= 36 && Math.random() < 0.60) {
-        p.skill = Math.max(1, p.skill - 2);
+        adjustSkill(p, -2);
       } else if (p.age >= 33 && Math.random() < 0.40) {
-        p.skill = Math.max(1, p.skill - (Math.random() < 0.5 ? 2 : 1));
+        adjustSkill(p, Math.random() < 0.5 ? -2 : -1);
       } else if (p.age >= 30 && Math.random() < 0.20) {
-        p.skill = Math.max(1, p.skill - 1);
+        adjustSkill(p, -1);
       }
     }
   }
@@ -678,7 +674,7 @@ export const startNewSeason = (G: GameState): void => {
     for (const p of tm.players) {
       p.stamina = 100;
       p.benchStreak = 0;
-      (p as any).matchesPlayed = 0;
+      p.matchesPlayed = 0;
       p.injuredFor = 0;
     }
   }

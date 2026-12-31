@@ -98,7 +98,7 @@ export interface TeamLogo {
 }
 
 /** Match event types (used in both quick-sim and animated matches) */
-export type MatchEventType = 'goal' | 'yellow' | 'red';
+export type MatchEventType = 'goal' | 'yellow' | 'red' | 'sub' | 'injury';
 
 /** Sort mode for squad view */
 export type SortMode = 'position' | 'overall';
@@ -150,6 +150,12 @@ export interface Player {
   isAcademy: boolean;
   /** Player role specialization (#5) — gives bonuses when paired with matching tactics */
   role?: PlayerRole;
+  /** Detailed attributes (1-50). `skill` is derived from these. */
+  attrs?: PlayerAttrs;
+  /** True when the manager has put the player on the transfer list */
+  listed?: boolean;
+  /** League and cup matches started this season (drives end-of-season growth) */
+  matchesPlayed?: number;
   /**
    * Flag set during animated match when a sub enters the pitch.
    * Subs receive a temporary +10% effective rating boost.
@@ -361,6 +367,10 @@ export interface FreeAgent {
   assignedPos: null;
   /** Selection state (always false for free agents) */
   selected: false;
+  /** Detailed attributes, generated with the free agent */
+  attrs?: PlayerAttrs;
+  /** Role carried over when the agent signs */
+  role?: PlayerRole;
   /** Player age */
   age: number;
   /** Calculated market value in currency units */
@@ -697,6 +707,30 @@ export interface GameState {
 
   /** Pending season recap data — shown in dashboard before new season can start */
   seasonRecapData?: SeasonRecapData | null;
+
+  /* ----- 1.0 revamp ----- */
+  /** Team instructions for the manager's club */
+  plan?: TacticPlan;
+  /** The season's knockout cup */
+  cup?: CupState;
+  /** Cup roll of honour */
+  cupHistory?: CupHistoryEntry[];
+  /** Board objective and confidence */
+  board?: BoardState;
+  /** Manager reputation, 0-100 */
+  reputation?: number;
+  /** Pending job offers (season end or after the sack) */
+  jobOffers?: JobOffer[];
+  /** True while the manager is between clubs and must pick an offer */
+  sacked?: boolean;
+  /** Inbox, newest first */
+  inbox?: InboxItem[];
+  /** Next inbox id */
+  inboxSeq?: number;
+  /** Season balance sheet for the manager's club */
+  ledger?: FinanceLedger;
+  /** Clubs managed over the career */
+  stints?: CareerStint[];
 }
 
 /* ===== Season Recap Data ===== */
@@ -1078,4 +1112,163 @@ export interface SeasonAwardEntry {
   teamName: string;
   /** Extra info (goals, rating, etc.) */
   value: number;
+}
+
+
+/* ================================================================
+   1.0 REVAMP — ATTRIBUTES
+   ================================================================ */
+
+/**
+ * Attribute keys, after Soccer Management Simulator:
+ * control, passing, work rate, speed, shooting, heading, finishing,
+ * tackling, aggression, plus keeping for goalkeepers.
+ */
+export type AttrKey = 'cnt' | 'pas' | 'wrk' | 'spd' | 'sht' | 'hdg' | 'fin' | 'tkl' | 'agr' | 'kpr';
+
+/** A full attribute sheet. Every value is on the same 1-50 scale as `skill`. */
+export type PlayerAttrs = Record<AttrKey, number>;
+
+/* ================================================================
+   1.0 REVAMP — TACTICS
+   ================================================================ */
+
+/** A rectangle on the pitch in metres, own orientation (own goal at x = 0). */
+export interface Zone {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+/** Per-player board override. Missing fields fall back to the auto preset. */
+export interface BoardSlot {
+  /** Area the player covers */
+  zone?: Zone;
+  /** Lineup slot he looks for first when passing (null = free choice) */
+  passTo?: number | null;
+}
+
+/**
+ * The full set of team instructions.
+ * Sliders are 0-based steps; the board is optional and sparse.
+ */
+export interface TacticPlan {
+  /** 0 park the bus, 1 defensive, 2 balanced, 3 attacking, 4 all-out attack */
+  mentality: number;
+  /** 0 stand off, 1 normal, 2 press high */
+  pressing: number;
+  /** 0 narrow, 1 normal, 2 wide */
+  width: number;
+  /** 0 patient, 1 normal, 2 fast */
+  tempo: number;
+  /** 0 short, 1 mixed, 2 direct */
+  passing: number;
+  /** Per-slot overrides keyed by lineup slot index (0 = goalkeeper) */
+  board?: Record<number, BoardSlot>;
+}
+
+/* ================================================================
+   1.0 REVAMP — CUP
+   ================================================================ */
+
+/** One knockout tie. Goals include extra time; `pens` is set after a shoot-out. */
+export interface CupTie {
+  home: number;
+  away: number;
+  homeGoals: number | null;
+  awayGoals: number | null;
+  /** Shoot-out score [home, away] when the tie went the distance */
+  pens?: [number, number];
+  /** Team id that went through */
+  winner?: number;
+  /** True when the tie needed extra time */
+  aet?: boolean;
+}
+
+/** State of the season's knockout cup. */
+export interface CupState {
+  /** Rounds drawn so far; the last entry is the current round */
+  rounds: CupTie[][];
+  /** Index of the next round to be played (0-based); equals CUP_ROUNDS when finished */
+  nextRound: number;
+  /** Winner once the final is played */
+  championId?: number;
+  /** Runner-up once the final is played */
+  runnerUpId?: number;
+}
+
+/** One line in the cup roll of honour. */
+export interface CupHistoryEntry {
+  season: number;
+  champion: string;
+  runnerUp: string;
+}
+
+/* ================================================================
+   1.0 REVAMP — CAREER
+   ================================================================ */
+
+/** What the board wants from the season. */
+export type BoardObjective = 'title' | 'promotion' | 'topHalf' | 'midTable' | 'survive';
+
+/** Board state for the manager's current club. */
+export interface BoardState {
+  objective: BoardObjective;
+  /** 0-100. The sack arrives at 0. */
+  confidence: number;
+  /** Set once the board has issued its final warning this season */
+  warned?: boolean;
+}
+
+/** A club willing to hire the manager. */
+export interface JobOffer {
+  teamId: number;
+  /** Why the offer exists: season-end approach or rescue after the sack */
+  kind: 'approach' | 'rescue';
+}
+
+/** A choice on an inbox item. Effects are applied by `career.ts`. */
+export interface InboxChoice {
+  /** i18n key or literal label */
+  label: string;
+  /** Machine-readable effect id resolved by the career engine */
+  effect: string;
+}
+
+/** One message in the manager's inbox. */
+export interface InboxItem {
+  id: number;
+  season: number;
+  week: number;
+  /** Category drives the icon and colour */
+  kind: 'board' | 'transfer' | 'squad' | 'finance' | 'cup' | 'media' | 'award';
+  title: string;
+  body: string;
+  /** Present when the item needs a decision */
+  choices?: InboxChoice[];
+  /** Payload for the effect resolver (player name, amounts, team ids) */
+  data?: Record<string, string | number>;
+  /** True once read or decided */
+  done?: boolean;
+}
+
+/** Running totals for the season's balance sheet (manager's club only). */
+export interface FinanceLedger {
+  gate: number;
+  wages: number;
+  prizes: number;
+  sponsors: number;
+  transfersIn: number;
+  transfersOut: number;
+  other: number;
+}
+
+/** Career-long record of clubs managed. */
+export interface CareerStint {
+  teamName: string;
+  fromSeason: number;
+  toSeason: number | null;
+  /** How it ended, if it has */
+  exit?: 'sacked' | 'moved';
 }

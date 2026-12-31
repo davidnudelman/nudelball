@@ -32,10 +32,10 @@ import type {
    ================================================================ */
 
 /** Current game version string */
-export const GAME_VERSION = '0.87';
+export const GAME_VERSION = '1.0';
 
 /** localStorage key for the main game save */
-export const SAVE_KEY = 'pitchboss_v1';
+export const SAVE_KEY = 'parkthebus_v2';
 
 /** localStorage key for user settings (independent of save) */
 export const SETTINGS_KEY = 'pitchboss_settings';
@@ -45,10 +45,22 @@ export const SETTINGS_KEY = 'pitchboss_settings';
    ================================================================ */
 
 /** Number of teams in each division */
-export const TEAMS_PER_DIV = 8;
+export const TEAMS_PER_DIV = 16;
+
+/** Number of divisions in the league pyramid */
+export const NUM_DIVISIONS = 4;
+
+/** Clubs in the league at any time */
+export const LEAGUE_TEAMS = TEAMS_PER_DIV * NUM_DIVISIONS;
+
+/** Clubs promoted from each division below the top */
+export const PROMOTION_SPOTS = 3;
+
+/** Clubs relegated from each division (and dropped out of the bottom one) */
+export const RELEGATION_SPOTS = 3;
 
 /** Number of league match-weeks per season (round-robin home & away) */
-export const SEASON_WEEKS = (TEAMS_PER_DIV - 1) * 2; // 14
+export const SEASON_WEEKS = (TEAMS_PER_DIV - 1) * 2; // 30
 
 /* ================================================================
    TEAMS DATA — Full pool of ~80 teams (32 starting + ~48 extra pool)

@@ -19,6 +19,7 @@ import {
   RETIREMENT_AGE,
   ROLES_BY_POSITION,
 } from '../config';
+import { adjustSkill, ensureAttrs } from './attributes';
 
 // ---------------------------------------------------------------------------
 // Utility helpers (pure, no side-effects)
@@ -184,6 +185,8 @@ export const makePlayer = (
     Object.assign(player, extra);
   }
 
+  /* Build the attribute sheet last so it reflects the final role and skill. */
+  ensureAttrs(player);
   return player;
 };
 
@@ -213,6 +216,7 @@ export const migratePlayer = (p: Player): Player => {
   if (p.suspendedFor == null) p.suspendedFor = 0;
   if (p.isAcademy == null) p.isAcademy = false;
   if (p.injuredFor == null) p.injuredFor = 0;
+  ensureAttrs(p);
   return p;
 };
 
@@ -250,13 +254,13 @@ export const applyDevelopmentCurve = (player: Player): Player => {
   /* Improvement roll */
   if (curve.improvementChance > 0 && Math.random() < curve.improvementChance) {
     const gain = rand(1, curve.maxGain);
-    player.skill = clamp(player.skill + gain, 1, 50);
+    adjustSkill(player, gain);
   }
 
   /* Decline roll */
   if (curve.declineChance > 0 && Math.random() < curve.declineChance) {
     const loss = rand(1, curve.maxLoss);
-    player.skill = Math.max(1, player.skill - loss);
+    adjustSkill(player, -loss);
   }
 
   return player;
