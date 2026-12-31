@@ -327,6 +327,8 @@ export const takeJob = (G: GameState, teamId: number): boolean => {
   G.negotiation = null;
   G.loans = [];
   G.ledger = emptyLedger();
+  /* Money the old club was paid between seasons stays with the old club. */
+  G.ledgerCarry = undefined;
   G.budgets[teamId] = Math.max(G.budgets[teamId] || 0, STARTING_BUDGET_BY_DIV[next.div] ?? 2000);
   G.sacked = false;
   G.jobOffers = [];

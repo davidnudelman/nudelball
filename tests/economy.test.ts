@@ -11,7 +11,9 @@ import { book, carryOver, emptyLedger, ledgerBalance } from '../src/engine/ledge
 import { restPlayer } from '../src/engine/match';
 import { makePlayer } from '../src/engine/player';
 import { leaguePrize } from '../src/engine/season';
-import { startCareerSeason } from '../src/engine/career';
+import { startCareerSeason, takeJob } from '../src/engine/career';
+import { beginCareer } from '../src/engine/week';
+import { G as liveGame, initNewGame } from '../src/state/game-state';
 import type { GameState } from '../src/types';
 
 describe('league prize money', () => {
@@ -80,6 +82,21 @@ describe('accounts', () => {
     expect(G.ledger!.sponsors).toBe(1250);
     expect(G.ledger!.wages).toBe(0);
     expect(G.ledgerCarry).toBeUndefined();
+  });
+});
+
+describe('changing clubs between seasons', () => {
+  it('leaves the old club prize money out of the new club accounts', () => {
+    initNewGame();
+    const G = liveGame;
+    G.playerTeamId = G.teams.find(team => team.div === 4)!.id;
+    beginCareer(G);
+    carryOver(G, 'prizes', 2250);
+    const nextClub = G.teams.find(team => team.div >= 1 && team.id !== G.playerTeamId)!;
+    expect(takeJob(G, nextClub.id)).toBe(true);
+    expect(G.ledgerCarry).toBeUndefined();
+    startCareerSeason(G);
+    expect(G.ledger!.prizes).toBe(0);
   });
 });
 
