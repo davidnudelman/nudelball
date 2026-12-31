@@ -557,9 +557,11 @@ body.match-active .app-footer { display: none; }
    its image exists in src/art/, so the default look needs no files.
    -------------------------------------------------------------------------- */
 html.has-art-welcome .welcome-screen {
-  background-image: linear-gradient(rgba(8, 12, 18, 0.72), rgba(8, 12, 18, 0.9)), var(--art-welcome);
+  background-image: linear-gradient(rgba(8, 12, 18, 0.5), rgba(8, 12, 18, 0.82)), var(--art-welcome);
   background-size: cover;
   background-position: center;
+  /* The screen scrolls; the picture stays put behind it. */
+  background-attachment: fixed;
 }
 
 .hub-banner,
@@ -567,7 +569,10 @@ html.has-art-welcome .welcome-screen {
 html.has-art-office .hub-banner,
 html.has-art-cup .cup-banner {
   display: block;
-  height: 150px;
+  /* Close to the 4:1 the banners are painted at, so little is cropped. */
+  aspect-ratio: 4 / 1;
+  max-height: 260px;
+  width: 100%;
   margin-bottom: var(--sp-sm);
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
@@ -600,5 +605,5 @@ html.has-art-defeat .lm-dialog:has(.lm-dialog-title.loss) { background-image: va
 
 @media (max-width: 600px) {
   html.has-art-office .hub-banner,
-  html.has-art-cup .cup-banner { height: 96px; }
+  html.has-art-cup .cup-banner { aspect-ratio: 3 / 1; }
 }
