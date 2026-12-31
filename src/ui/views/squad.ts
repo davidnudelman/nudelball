@@ -208,14 +208,7 @@ export function renderSquad(
   }
 
   /* ===== Tactic Selector Bar ===== */
-  const tacticBar = document.getElementById('tactic-bar');
-  if (tacticBar) {
-    let tb = `<span class="tactic-label"><span class="inline-icon">${icon('tactic', 14)}</span> Tactic:</span>`;
-    for (const [k, v] of Object.entries(TACTICS)) {
-      tb += `<button class="tactic-btn${G.tactic === k ? ' active' : ''}" onclick="G.tactic='${k}';SFX.tactic();${saveFn}();renderSquad()">${v.label}</button>`;
-    }
-    tacticBar.innerHTML = tb;
-  }
+  /* Rendered by tactics-board.ts (sliders, presets and the board). */
 
   /* ===== Training Focus Bar (simplified: 3 focuses) ===== */
   const trainingBar = document.getElementById('training-bar');

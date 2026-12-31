@@ -9,10 +9,28 @@
 import type { ChangelogEntry } from '../types';
 
 /** Current game version string displayed in the footer and settings. */
-export const GAME_VERSION = "0.92";
+export const GAME_VERSION = "1.0";
 
 /** Full changelog, newest version first. */
 export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    version: "1.0",
+    date: "2026-12-31",
+    title: "The Revamp",
+    changes: [
+      "Divisions doubled to 16 clubs: 64 league clubs, a 30-week season, three up and three down",
+      "New live match: a steppable engine you can interrupt at any minute to make substitutions or change instructions, with energy bars, commentary, live stats and the other scores",
+      "Players now have nine attributes (plus goalkeeping) that drive every duel, pass and shot. Skill is the weighted total for the position",
+      "Team instructions: mentality, pressing, width, tempo and passing sliders with four presets",
+      "Optional tactics board: drag each player's area and choose his first pass",
+      "Knockout cup for all 64 clubs: fresh draw each round, extra time, penalties, neutral final, prize money",
+      "Career: board objective and confidence, the sack, job offers, manager reputation",
+      "Inbox with decisions: bids, sponsors, unhappy players, training camps, youth gems",
+      "Money that adds up: weekly wages, gate receipts, TV money, a season ledger and rebased transfer values",
+      "Winter transfer window in weeks 15 to 17, and a transfer list for your own players",
+      "Old saves are not compatible. Start a new career",
+    ],
+  },
   {
     version: "0.92",
     date: "2026-10-12",

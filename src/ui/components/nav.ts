@@ -13,6 +13,7 @@
  * to import every view directly, avoiding circular dependencies.
  */
 
+import { cupRoundDue, playerTie, roundKey } from '../../engine/cup';
 import type { GameState, Settings, Team } from '../../types';
 import { SEASON_WEEKS } from '../../config';
 import { teamLabel } from '../../utils/helpers';
@@ -212,6 +213,12 @@ export function updatePlayBtn(): void {
     btn.classList.toggle('btn-disabled', disabled);
   };
 
+  /* Sacked: nothing to play until a new club is chosen */
+  if (G.sacked) {
+    setBtn(true, t(settings, 'hubChooseClub'));
+    return;
+  }
+
   /* Season recap pending — must review results before starting next season */
   if (G.seasonRecapData) {
     setBtn(false, '\u{1F3C6} ' + t(settings, 'seasonComplete', { season: G.seasonRecapData.season }));
@@ -249,7 +256,11 @@ export function updatePlayBtn(): void {
     return;
   }
 
-  /* Ready to play */
+  /* Ready to play: a cup tie comes first when one is due */
+  if (cupRoundDue(G) && playerTie(G)) {
+    setBtn(false, t(settings, 'playCup', { round: t(settings, roundKey(G.cup!.nextRound)) }));
+    return;
+  }
   setBtn(false, t(settings, 'playWeek', { week: G.week }));
 }
 

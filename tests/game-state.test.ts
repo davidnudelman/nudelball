@@ -17,6 +17,7 @@ import {
   TEAMS_PER_DIV,
   SQUAD_COMP,
   STARTING_BUDGET,
+  STARTING_BUDGET_BY_DIV,
   FREE_AGENTS_PER_SEASON,
   DEFAULT_FORMATION_IDX,
   WAITING_TEAMS_DATA,
@@ -35,8 +36,8 @@ describe('initNewGame()', () => {
   });
 
   /* --- Team Count --- */
-  it('creates 32 teams', () => {
-    expect(G.teams).toHaveLength(32);
+  it('creates 64 league clubs plus the waiting pool', () => {
+    expect(G.teams.filter(tm => tm.div >= 1 && tm.div <= 4)).toHaveLength(64);
   });
 
   /* --- Division Distribution --- */
@@ -181,7 +182,7 @@ describe('initNewGame()', () => {
   /* --- Budgets --- */
   it('initialises budgets for all teams', () => {
     for (const t of G.teams) {
-      expect(G.budgets[t.id]).toBe(STARTING_BUDGET);
+      expect(G.budgets[t.id]).toBe(STARTING_BUDGET_BY_DIV[t.div] ?? STARTING_BUDGET);
     }
   });
 

@@ -157,16 +157,18 @@ export function renderTeamProfile(G: GameState, settings: Settings): void {
     h += `<div class="tp-hero-trophies">`;
     for (const tr of tm.trophies) {
       const title =
+        tr.type === 'cup' ? `${t(settings, 'cupWinner')} S${tr.season}` :
         tr.type === 'gold_trophy' ? `${t(settings, 'div1Champion')} S${tr.season}` :
         tr.type === 'silver_trophy' ? `${t(settings, 'div1RunnerUp')} S${tr.season}` :
         tr.type === 'gold_medal' ? `${t(settings, 'div2Champion')} S${tr.season}` :
         `${t(settings, 'div2RunnerUp')} S${tr.season}`;
       const cls =
+        tr.type === 'cup' ? 'trophy trophy-gold trophy-cup' :
         tr.type === 'gold_trophy' ? 'trophy trophy-gold' :
         tr.type === 'silver_trophy' ? 'trophy trophy-silver' :
         tr.type === 'gold_medal' ? 'trophy trophy-gold-medal' :
         'trophy trophy-silver-medal';
-      const tIcon = tr.type.includes('trophy') ? icon('trophy', 18) : icon('medal', 18);
+      const tIcon = tr.type.includes('trophy') || tr.type === 'cup' ? icon('trophy', 18) : icon('medal', 18);
       h += `<span class="${cls}" title="${title}">${tIcon}</span>`;
     }
     h += `</div>`;

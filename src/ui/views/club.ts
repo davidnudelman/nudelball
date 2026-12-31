@@ -32,6 +32,8 @@
  * tier (bronze plain shield -> silver with rays -> gold with full sunburst).
  */
 
+import { ledgerBalance } from '../../engine/ledger';
+import { wageBill } from '../../engine/career';
 import type { GameState, Settings } from '../../types';
 import { FACILITY_COSTS, SPONSORSHIP_TIERS, STADIUM_INCOME_BONUS, STADIUM_HOME_GAME_BONUS, TRAINING_FACILITY_BONUS, YOUTH_ACADEMY_SKILL_BONUS } from '../../config';
 import { teamLabel, teamLogo } from '../../utils/helpers';
@@ -81,6 +83,52 @@ type FacilityKey = 'trainingFacility' | 'youthAcademy' | 'stadium';
    ================================================================ */
 
 /**
+ * The season's accounts and the manager's career record, side by side.
+ *
+ * @param G        - Game state
+ * @param settings - User settings
+ */
+function accountsCard(G: GameState, settings: Settings): string {
+  const ledger = G.ledger;
+  const pt = G.teams[G.playerTeamId!];
+  const cash = (n: number): string => (n < 0 ? '-' : '') + '$' + Math.abs(Math.round(n)).toLocaleString();
+  const line = (label: string, amount: number, out = false): string =>
+    '<div class="acc-row"><span>' + label + '</span><b class="' + (out ? 'neg' : 'pos') + '">' + (out ? '-' : '+') + cash(amount).replace('-', '') + '</b></div>';
+
+  let accounts = '<div class="acc-empty">' + t(settings, 'accEmpty') + '</div>';
+  if (ledger) {
+    const balance = ledgerBalance(ledger);
+    accounts =
+      line(t(settings, 'accGate'), ledger.gate)
+      + line(t(settings, 'accTv'), ledger.other)
+      + line(t(settings, 'accPrizes'), ledger.prizes)
+      + line(t(settings, 'accSponsors'), ledger.sponsors)
+      + line(t(settings, 'accSales'), ledger.transfersIn)
+      + line(t(settings, 'accWages'), ledger.wages, true)
+      + line(t(settings, 'accBuys'), ledger.transfersOut, true)
+      + '<div class="acc-row total"><span>' + t(settings, 'accBalance') + '</span><b class="' + (balance < 0 ? 'neg' : 'pos') + '">' + cash(balance) + '</b></div>'
+      + '<div class="acc-note">' + t(settings, 'accWageNote', { wages: cash(wageBill(pt)) }) + '</div>';
+  }
+
+  const stints = (G.stints ?? []).map((stint) => {
+    const span = stint.toSeason === null
+      ? t(settings, 'careerSince', { season: stint.fromSeason })
+      : t(settings, 'careerSpan', { from: stint.fromSeason, to: stint.toSeason });
+    const exit = stint.exit === 'sacked' ? ' · ' + t(settings, 'careerSacked') : '';
+    return '<div class="acc-row"><span>' + stint.teamName + '</span><span>' + span + exit + '</span></div>';
+  }).join('');
+  const reputation = Math.round(G.reputation ?? 0);
+
+  return '<div class="acc-grid">'
+    + '<div class="card"><div class="card-title"><span class="title-icon">' + icon('money', 18) + '</span> ' + t(settings, 'accTitle') + '</div>' + accounts + '</div>'
+    + '<div class="card"><div class="card-title"><span class="title-icon">' + icon('user', 18) + '</span> ' + t(settings, 'careerTitle') + '</div>'
+    + '<div class="acc-row"><span>' + t(settings, 'careerReputation') + '</span><b>' + reputation + '/100</b></div>'
+    + '<div class="hub-meter"><span class="neutral" style="width:' + reputation + '%"></span></div>'
+    + '<div class="acc-note">' + t(settings, 'careerReputationNote') + '</div>' + stints + '</div>'
+    + '</div>';
+}
+
+/**
  * Render the Office view (formerly "Club Management").
  *
  * @param G        - The current game state
@@ -125,6 +173,9 @@ export function renderClub(G: GameState, settings: Settings): void {
     : '<span style="color:var(--text-dim)">Closed</span>';
   h += `<div>Transfers: ${windowStatus}</div>`;
   h += `</div></div></div>`;
+
+  /* ===== Season accounts and career record (1.0) ===== */
+  h += accountsCard(G, settings);
 
   /* ===== Facilities Section ===== */
   h += `<div class="card" style="margin-bottom:12px">`;

@@ -934,6 +934,12 @@ export const startMatch = (f: { home: number; away: number }, G: GameState, opts
   const awayTeam = G.teams[f.away];
   autoSelectAI(homeTeam, G.playerTeamId!);
   autoSelectAI(awayTeam, G.playerTeamId!);
+  /* An assistant-managed human side with no valid eleven gets one picked for it. */
+  if (opts.autoManageHuman) {
+    for (const team of [homeTeam, awayTeam]) {
+      if (team.id === G.playerTeamId && team.players.filter(p => p.selected).length !== 11) autoSelectAI(team, -1);
+    }
+  }
   updateOnFireStatus(homeTeam);
   updateOnFireStatus(awayTeam);
 
@@ -1087,6 +1093,11 @@ export const finalizeMatch = (sim: MatchSim, f: ResultSink, G: GameState, league
   if (playerTeam) {
     for (const p of playerTeam.players) p.subbedIn = false;
     G.activeTeamTalk = null;
+  } else {
+    /* Other clubs' matches keep only what the calendar shows, to keep saves small. */
+    f.events = f.events
+      .filter(ev => ev.type === 'goal' || ev.type === 'red')
+      .map(({ narrative: _narrative, ...rest }) => rest);
   }
 };
 

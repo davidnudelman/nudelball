@@ -23,6 +23,7 @@ import {
   FREE_AGENTS_PER_SEASON,
   FREE_AGENT_SKILL_RANGE,
   STARTING_BUDGET,
+  STARTING_BUDGET_BY_DIV,
   SELL_VALUE_RATIO,
   SQUAD_COMP,
   DEFAULT_FORMATION_IDX,
@@ -209,7 +210,7 @@ describe('initBudgets()', () => {
   it('sets the starting budget for all teams', () => {
     initBudgets(G);
     for (const team of G.teams) {
-      expect(G.budgets[team.id]).toBe(STARTING_BUDGET);
+      expect(G.budgets[team.id]).toBe(STARTING_BUDGET_BY_DIV[team.div] ?? STARTING_BUDGET);
     }
   });
 
@@ -218,7 +219,7 @@ describe('initBudgets()', () => {
     initBudgets(G);
     expect(G.budgets[0]).toBe(99999);
     /* Other teams should still get the starting budget */
-    expect(G.budgets[1]).toBe(STARTING_BUDGET);
+    expect(G.budgets[1]).toBe(STARTING_BUDGET_BY_DIV[G.teams[1].div] ?? STARTING_BUDGET);
   });
 
   it('creates the budgets object if undefined', () => {
@@ -247,10 +248,10 @@ describe('playerMarketValue()', () => {
     expect(mid).toBeGreaterThan(low);
   });
 
-  it('is rounded to the nearest 100', () => {
+  it('is rounded to the nearest 50', () => {
     for (let skill = 1; skill <= 50; skill++) {
       const val = playerMarketValue({ skill });
-      expect(val % 100).toBe(0);
+      expect(val % 50).toBe(0);
     }
   });
 });
@@ -276,9 +277,9 @@ describe('playerSellValue()', () => {
     expect(sv).toBe(expected);
   });
 
-  it('is rounded to the nearest 100', () => {
+  it('is rounded to the nearest 50', () => {
     for (let skill = 1; skill <= 50; skill++) {
-      expect(playerSellValue({ skill }) % 100).toBe(0);
+      expect(playerSellValue({ skill }) % 50).toBe(0);
     }
   });
 });
@@ -321,10 +322,10 @@ describe('getAITeamPlayersForSale()', () => {
     }
   });
 
-  it('price is rounded to $100', () => {
+  it('price is rounded to $50', () => {
     const offers = getAITeamPlayersForSale(G, 1);
     for (const offer of offers) {
-      expect(offer.price % 100).toBe(0);
+      expect(offer.price % 50).toBe(0);
     }
   });
 
@@ -332,8 +333,10 @@ describe('getAITeamPlayersForSale()', () => {
     const team = G.teams[1];
     const sortedBySkill = [...team.players].sort((a, b) => b.skill - a.skill);
     const topPlayerCount = Math.floor(team.players.length * 0.4);
+    /* Compare by skill, not name: players level on skill at the cut-off may fall either side. */
+    const cutoffSkill = sortedBySkill[topPlayerCount - 1].skill;
     const topPlayerNames = new Set(
-      sortedBySkill.slice(0, topPlayerCount).map(p => p.name),
+      sortedBySkill.filter(p => p.skill > cutoffSkill).map(p => p.name),
     );
 
     /* Run many times to be more confident */

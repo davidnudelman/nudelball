@@ -35,7 +35,7 @@ import type {
 export const GAME_VERSION = '1.0';
 
 /** localStorage key for the main game save */
-export const SAVE_KEY = 'parkthebus_v2';
+export const SAVE_KEY = 'parkthebus_v3';
 
 /** localStorage key for user settings (independent of save) */
 export const SETTINGS_KEY = 'pitchboss_settings';

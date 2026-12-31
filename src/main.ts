@@ -25,6 +25,11 @@
 // ===========================================================================
 
 import './styles/main.css';
+import './styles/revamp.css';
+import { applyArt } from './ui/art';
+
+/* Optional artwork from src/art/ (none is required). */
+applyArt();
 
 // ===========================================================================
 // 2. TYPE IMPORTS
@@ -151,7 +156,10 @@ import { runLiveMatch } from './ui/views/live-match';
 import type { OtherResult } from './ui/views/live-match';
 import { beginCareer, beginSeason, closeCupRound, completeLeagueWeek, playOtherFixtures, playerFixture } from './engine/week';
 import { cupRoundDue, finalizeTie, isFinal, playerTie, roundKey, simulateRound, startTie } from './engine/cup';
-import { settleMatchDay } from './engine/career';
+import { resolveInbox, settleMatchDay, takeJob } from './engine/career';
+import { aiAskingPrice } from './engine/transfers';
+import { renderOffice } from './ui/views/office';
+import { clearBoard, renderTactics } from './ui/views/tactics-board';
 
 // ===========================================================================
 // 7. AUDIO
@@ -280,6 +288,7 @@ function hydrateIcons(root: HTMLElement | Document = document): void {
 /** Render the dashboard and sync top bar + play button. */
 function wrappedRenderDashboard(): void {
   renderDashboard(G, settings, teamLabelWithTrophies);
+  renderOffice(G, settings);
   updateTopBar(G, settings);
   updatePlayBtn();
 }
@@ -294,6 +303,7 @@ function wrappedRenderSquad(): void {
     onFormationChange: 'onFormationChange',
     saveGame: 'saveGame',
   }, DAD_JOKES);
+  renderTactics(G, settings, saveGame);
   updatePlayBtn();
 }
 
@@ -385,6 +395,12 @@ function refreshCurrentView(): void {
 async function playMatch(): Promise<void> {
   /* Don't start a new match while animation is running */
   if (G.matchInProgress) return;
+
+  /* --- A sacked manager has to pick a new club first --- */
+  if (G.sacked) {
+    showView('dashboard');
+    return;
+  }
 
   /* --- Season recap gate: must dismiss recap before proceeding --- */
   if (G.seasonRecapData) {
@@ -590,6 +606,51 @@ function proceedWithMatch(): void {
     onContinue: returnToOffice,
   });
 }
+
+// ===========================================================================
+// 1.0: INBOX AND JOBS
+// ===========================================================================
+
+/** Put a function on `window` for inline handlers in generated markup. */
+const expose = (name: string, fn: unknown): void => {
+  (window as unknown as Record<string, unknown>)[name] = fn;
+};
+
+/** Answer an inbox item and show what came of it. */
+function inboxChoose(id: number, choice: number): void {
+  const outcome = resolveInbox(G, id, choice);
+  SFX.click();
+  if (outcome) showToast(outcome, 'info', 2800);
+  saveGame();
+  updateTopBar(G, settings);
+  refreshAll();
+}
+
+/** Take one of the jobs on offer after the sack. */
+function takeJobOffer(teamId: number): void {
+  if (!takeJob(G, teamId)) return;
+  SFX.cheer();
+  G.tableDivTab = G.teams[teamId].div;
+  G.calDivTab = G.teams[teamId].div;
+  showToast(t(settings, 'hubNewJob', { team: G.teams[teamId].name }), 'success', 2800);
+  saveGame();
+  updateTopBar(G, settings);
+  refreshAll();
+}
+
+/** Put a player on, or take him off, the transfer list. */
+function toggleListed(idx: number): void {
+  const player = G.teams[G.playerTeamId!]?.players[idx];
+  if (!player) return;
+  player.listed = !player.listed;
+  showToast(t(settings, player.listed ? 'listedOn' : 'listedOff', { name: player.name }), 'info');
+  saveGame();
+  wrappedRenderPlayerProfile();
+}
+
+expose('inboxChoose', inboxChoose);
+expose('takeJobOffer', takeJobOffer);
+expose('toggleListed', toggleListed);
 
 // ===========================================================================
 // SEASON-END: START NEW SEASON
@@ -870,6 +931,8 @@ function onFormationChange(): void {
   if (!sel) return;
 
   G.selectedFormationIdx = parseInt(sel.value, 10);
+  /* Hand-drawn areas belong to the old shape. */
+  clearBoard(G);
   saveGame();
   wrappedRenderSquad();
   updatePlayBtn();
@@ -1090,8 +1153,7 @@ function globalBuyAIPlayer(sellerTeamId: number, playerIdx: number): void {
 
   /* AI premium price: 1.5x base market value */
   const player = seller.players[playerIdx];
-  const baseValue = Math.round(player.skill * player.skill * 50 / 100) * 100;
-  const price = Math.round(baseValue * 1.5 / 100) * 100;
+  const price = aiAskingPrice(player);
 
   const success = engineBuyFromTeam(G, G.playerTeamId, sellerTeamId, playerIdx, price);
   if (success) {

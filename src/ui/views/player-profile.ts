@@ -11,6 +11,8 @@ import { playerAvatar } from '../../utils/helpers';
 import { icon } from '../../assets/icons';
 import { t } from '../../data/i18n';
 import { playerSellValue } from './market';
+import { attrBars } from '../components/attrs';
+import { playerWage } from '../../engine/attributes';
 
 /* ================================================================
    HELPERS
@@ -112,6 +114,12 @@ export function renderPlayerProfile(G: GameState, settings: Settings): void {
   }
   h += `</div>`;
 
+  /* Attribute sheet (1.0) */
+  h += '<div class="pp-section"><div class="pp-section-title">' + t(settings, 'attrTitle')
+    + (p.role ? ' <span class="badge">' + t(settings, 'role_' + p.role) + '</span>' : '') + '</div>';
+  h += attrBars(p, settings);
+  h += '<p class="attr-note">' + t(settings, 'attrNote') + '</p></div>';
+
   /* This Season stats */
   h += `<div class="pp-section"><div class="pp-section-title">This Season</div>`;
   h += `<div class="pp-stat-grid">`;
@@ -160,7 +168,10 @@ export function renderPlayerProfile(G: GameState, settings: Settings): void {
   h += `<div class="pp-sell-info">`;
   h += `<div class="pp-sell-label">${t(settings, 'sellValueLabel')}</div>`;
   h += `<div class="pp-sell-value">$${sellVal.toLocaleString()}</div>`;
+  h += '<div class="pp-sell-label">' + t(settings, 'wageLabel') + ': $' + playerWage(p).toLocaleString() + ' ' + t(settings, 'hubPerWeek') + '</div>';
   h += `</div>`;
+  h += '<button class="btn ' + (p.listed ? 'btn-primary' : 'btn-secondary') + '" onclick="toggleListed(' + idx + ')" title="' + t(settings, 'listedHelp') + '">'
+    + t(settings, p.listed ? 'listedRemove' : 'listedAdd') + '</button>';
 
   /* Build the sell button - the disabled reason is shown in a tooltip-like note below */
   const sellBtnOnClick = `confirmSellPlayerFromProfile(${idx})`;

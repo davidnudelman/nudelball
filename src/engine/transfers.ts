@@ -71,6 +71,15 @@ export const playerSellValue = (p: { skill: number; age?: number }): number => {
   return Math.max(50, Math.round((playerMarketValue(p) * SELL_VALUE_RATIO) / 50) * 50);
 };
 
+/**
+ * What an AI club asks for one of its players: market value plus a premium.
+ *
+ * @param p - The player
+ * @returns Asking price in dollars (rounded to the nearest 50)
+ */
+export const aiAskingPrice = (p: { skill: number; age?: number }): number =>
+  Math.round((playerMarketValue(p) * 1.3) / 50) * 50;
+
 // ---------------------------------------------------------------------------
 // Free Agent Generation
 // ---------------------------------------------------------------------------
@@ -630,7 +639,7 @@ export const getAvailableLoans = (G: GameState): Array<{ player: Player; teamId:
     const count = Math.min(2, Math.floor(sorted.length * 0.3));
     for (let i = 0; i < count; i++) {
       const p = sorted[i];
-      const fee = Math.round(playerMarketValue(p) * LOAN_FEE_RATIO / 100) * 100;
+      const fee = Math.max(50, Math.round(playerMarketValue(p) * LOAN_FEE_RATIO / 50) * 50);
       results.push({ player: p, teamId: tm.id, teamName: tm.name, fee });
     }
   }

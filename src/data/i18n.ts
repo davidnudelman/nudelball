@@ -11,6 +11,8 @@ import type { Settings } from '../types';
 // Translation dictionary — keyed by language code, then by string key
 // ---------------------------------------------------------------------------
 
+import { EN_REVAMP, ES_REVAMP, PT_REVAMP } from './i18n-revamp';
+
 export const LANG: Record<string, Record<string, string>> = {
   en: {
     pageTitle: "Park the Bus",
@@ -1263,6 +1265,11 @@ export const LANG: Record<string, Record<string, string>> = {
 // ---------------------------------------------------------------------------
 // Translation helper
 // ---------------------------------------------------------------------------
+
+/* 1.0 strings live in their own file and are merged in here. */
+Object.assign(LANG.en, EN_REVAMP);
+Object.assign(LANG.pt, PT_REVAMP);
+Object.assign(LANG.es, ES_REVAMP);
 
 /**
  * Look up a translation key in the current language, falling back to English.
