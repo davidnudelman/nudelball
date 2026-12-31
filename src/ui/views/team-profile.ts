@@ -10,6 +10,7 @@ import { FORMATIONS, DEFAULT_FORMATION_IDX, POS_CSS, POS_DISTANCE, OOP_PENALTY_P
 import { teamLabel, plateColors, teamLogo, playerAvatar } from '../../utils/helpers';
 import { icon } from '../../assets/icons';
 import { t } from '../../data/i18n';
+import { cityMarkUrl } from '../../assets/city-marks';
 
 /* ================================================================
    HELPERS
@@ -149,6 +150,9 @@ export function renderTeamProfile(G: GameState, settings: Settings): void {
   /* Header with team plate and hero flag */
   const _tpc = plateColors(tm.c1, tm.c2);
   h += `<div class="tp-hero" style="background:linear-gradient(135deg, ${_tpc.bg}, ${tm.c1});">`;
+  /* The club's city mark, large and faint, as a watermark behind the header. */
+  const heroMark = cityMarkUrl(tm.name);
+  if (heroMark) h += `<img class="tp-hero-mark" src="${heroMark}" alt="" aria-hidden="true">`;
   h += `<div class="tp-hero-flag">${teamLogo(tm, 'tp-flag-big')}</div>`;
   h += `<div class="tp-hero-info">`;
   h += `<div class="tp-hero-name" style="color:${_tpc.txt}">${tm.name.toUpperCase()}</div>`;

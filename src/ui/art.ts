@@ -21,6 +21,25 @@ export type ArtSlot = typeof ART_SLOTS[number];
 /** Every image in the art folder, keyed by path, as a served URL. */
 const FILES = import.meta.glob('../art/*.{webp,png,jpg,jpeg}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
+/** Painted Office scenes (facility levels and sponsor tiers), keyed by path. */
+const OFFICE_FILES = import.meta.glob('../art/office/*.{webp,png,jpg,jpeg}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+
+/** Office scene name (file name without extension) to URL. */
+const OFFICE_ART: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(OFFICE_FILES).map(([path, url]) => [path.split('/').pop()!.replace(/\.[a-z]+$/i, '').toLowerCase(), url]),
+);
+
+/**
+ * The painted scene for an Office card, if one exists.
+ *
+ * Facility scenes are named `<facility>-<level>` (`training-0` to
+ * `stadium-3`); sponsor scenes are named `sponsor-<tier>`.
+ *
+ * @param name - Scene name, for example "youth-2" or "sponsor-large"
+ * @returns The image URL, or `null` so the caller draws its built-in scene
+ */
+export const officeArtUrl = (name: string): string | null => OFFICE_ART[name.toLowerCase()] || null;
+
 /**
  * Find the image for each slot.
  *

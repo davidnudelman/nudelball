@@ -607,3 +607,82 @@ html.has-art-defeat .lm-dialog:has(.lm-dialog-title.loss) { background-image: va
   html.has-art-office .hub-banner,
   html.has-art-cup .cup-banner { aspect-ratio: 3 / 1; }
 }
+
+/* ================================================================
+   PAINTED OFFICE SCENES
+   Facility and sponsor cards show a painting when one exists in
+   src/art/office/. The drawn SVG scenes remain the fallback.
+   ================================================================ */
+.of-card-visual .of-scene-art {
+  object-fit: cover;
+}
+
+/* The paintings carry their own mood: do not dim the level 0 ones. */
+.of-facility-card[data-level="0"] .of-scene-art {
+  filter: none;
+}
+
+.of-sponsor-card .of-sponsor-badge-wrap:has(.of-sponsor-art) {
+  position: relative;
+  padding: 0;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+}
+
+.of-sponsor-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 340ms ease, filter 340ms ease;
+}
+
+.of-sponsor-card:hover .of-sponsor-art {
+  transform: scale(1.035);
+}
+
+/* A deal the club cannot sign yet looks out of reach. */
+.of-sponsor-card.locked .of-sponsor-art {
+  filter: grayscale(0.85) brightness(0.62);
+}
+
+/* The tier medal becomes a stamp in the corner of the painting. */
+.of-sponsor-badge.is-stamp {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  width: 46px;
+  height: 46px;
+}
+
+/* ================================================================
+   CITY MARKS
+   Club badges carry a white mark for their city (see city-marks.ts).
+   ================================================================ */
+.team-logo svg image {
+  image-rendering: auto;
+}
+
+/* The city mark as a faint watermark on the team profile header. */
+.tp-hero-mark {
+  position: absolute;
+  right: 4%;
+  top: 50%;
+  height: 135%;
+  transform: translateY(-50%) rotate(-8deg);
+  opacity: 0.13;
+  pointer-events: none;
+}
+
+@media (max-width: 600px) {
+  .tp-hero-mark { height: 110%; right: -6%; }
+}
+
+/* "Back to table" is a real button: without a reset the browser paints
+   its default light button face behind the link text. */
+.tp-back {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+}

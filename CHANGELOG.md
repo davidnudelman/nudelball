@@ -7,6 +7,8 @@ All notable changes to Park the Bus will be documented in this file.
 The Revamp. Old saves are not compatible: start a new career.
 
 ### Added
+- **City badges**: every one of the 109 clubs carries a mark for its city (an orca for Vancouver, a tram for Lisbon, a harp for Dublin). Custom clubs keep the generic motifs
+- **Painted Office**: training ground, youth academy and stadium have a painting for each level, and each sponsor tier has its own scene
 - **Bigger world**: 16 clubs per division (64 league clubs), a 30-week season, three up and three down
 - **Live match you can manage**: a steppable engine that waits for you. Substitute by clicking a player, change instructions at any minute, watch energy bars drain, follow commentary, stats and the other scores. Pause, 1x / 2x / 4x, or skip and let the assistant finish
 - **Player attributes**: control, passing, work rate, speed, shooting, heading, finishing, tackling, aggression, plus goalkeeping. Skill is the weighted total for the position

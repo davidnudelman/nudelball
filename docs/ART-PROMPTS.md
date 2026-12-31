@@ -170,3 +170,117 @@ down, long shadows, cold blue light, the stand behind half empty. Quiet.
 
 Club crests, player portraits, flags and the pitch are drawn in code and have no
 image slots. Say the word if you want slots for those too.
+
+---
+
+## City marks (club badges)
+
+Every club badge carries a white mark for its city: a landmark, an animal
+or a local symbol. The badge shape and colours stay procedural; only the
+mark is an image.
+
+- Folder: `src/assets/city-marks/`
+- File name: the city slug, lower case, no accents, hyphens for spaces
+  (`sao-paulo.webp`, `new-york.webp`, `medellin.webp`)
+- Format: 160 x 160 WebP, pure white shape on a transparent background
+- A city with no file falls back to the generic motif, so a new club only
+  needs one new file
+
+Prompt pattern (1:1):
+
+> Simple bold pictogram icon of **{subject}**. Solid pure white silhouette
+> on a solid pure black background. Flat, centered, thick shapes, few
+> cut-out details, no text, no letters, no frame, no gradient, no grey.
+
+Then convert brightness to transparency (black becomes clear, white stays
+solid), crop to the shape, pad to a square and resize to 160 px.
+
+Keep subjects generic to the city. Do not imitate a real club crest.
+
+| City | Subject | City | Subject |
+| --- | --- | --- | --- |
+| Barcelona | basilica spires | Madrid | bear and tree |
+| Manchester | worker bee | Liverpool | anchor and rope |
+| Porto | arch bridge | Lisbon | vintage tram |
+| Rome | amphitheatre | Istanbul | domed mosque |
+| Berlin | columned city gate | Dortmund | mine headframe |
+| Paris | lattice tower | Lyon | lion head |
+| São Paulo | cable-stayed bridge | Santos | coffee branch |
+| Amsterdam | canal houses | Seoul | palace gate |
+| Chicago | elevated train | Los Angeles | palms and sun |
+| Vancouver | orca | Toronto | maple leaf |
+| Kiev | onion-dome church | Warsaw | mermaid with sword |
+| Cairo | pyramids | Montevideo | radiant sun |
+| Tokyo | torii and volcano | Beijing | round temple |
+| Andorra | mountain peaks | Falklands | penguin |
+| Arapiraca | tobacco leaf | Buenos Aires | obelisk |
+| Stockholm | three crowns | Melbourne | koala |
+| Munich | twin-tower church | Naples | volcano and bay |
+| Milan | gothic cathedral | Marseille | fishing sailboat |
+| Seville | folding fan | Valencia | orange |
+| Glasgow | thistle | Leeds | owl |
+| Newcastle | castle keep | Eindhoven | light bulb |
+| Prague | bridge tower | Vienna | giant ferris wheel |
+| Copenhagen | viking longship | Brussels | sphere lattice |
+| Bucharest | triumphal arch | Athens | columned temple |
+| Belgrade | fortress gate | Budapest | chain bridge |
+| Dublin | harp | Helsinki | domed cathedral |
+| Oslo | ski jumper | Zurich | clock tower |
+| Geneva | water jet | Bilbao | oak tree |
+| Bordeaux | grapes | Frankfurt | bank towers |
+| Hamburg | container ship | Leipzig | violin |
+| Lille | fleur-de-lis | Monaco | racing car |
+| Miami | flamingo | New York | hand with torch |
+| Dallas | cowboy hat | Seattle | leaping salmon |
+| Atlanta | phoenix | Denver | bison |
+| Mexico City | eagle on cactus | Lima | llama |
+| Quito | condor | Medellín | orchid |
+| Guadalajara | agave | Monterrey | saddle mountain |
+| Recife | carnival parasol | Curitiba | araucaria pine |
+| Porto Alegre | mate gourd | Belo Horizonte | vaulted chapel |
+| Brasília | crown cathedral | Salvador | lighthouse |
+| Osaka | castle | Shanghai | sphere tower |
+| Busan | seagull and waves | Mumbai | lotus |
+| Bangkok | elephant | Jakarta | komodo dragon |
+| Riyadh | falcon | Doha | dhow |
+| Cape Town | table mountain | Lagos | talking drum |
+| Casablanca | star lantern | Accra | cocoa pod |
+| Nairobi | giraffe | Sydney | sail-roof hall |
+| Perth | swan | Auckland | kiwi |
+| Wellington | cable car | Bogota | emerald |
+| Santiago | deer on a rock | Zagreb | necktie |
+| Tel Aviv | olive branch | Havana | 1950s convertible |
+| Caracas | macaw | La Paz | pan flute |
+| Asunción | jaguar | Panama City | toucan |
+| San José | ox cart wheel | Florianópolis | surfboard and wave |
+| Manaus | river dolphin | | |
+
+## Office scenes (facilities and sponsors)
+
+Painted cards for the Office. Same house style as the slots above. The
+drawn SVG scenes remain as the fallback when a file is missing.
+
+- Folder: `src/art/office/`
+- Facilities: `training-0` to `training-3`, `youth-0` to `youth-3`,
+  `stadium-0` to `stadium-3`. 640 x 352 WebP, generated at 16:9.
+- Sponsors: `sponsor-small`, `sponsor-medium`, `sponsor-large`.
+  480 x 360 WebP, generated at 4:3.
+- All scenes: elevated three-quarter view, no text, no logos, no signs.
+
+| File | Scene |
+| --- | --- |
+| training-0 | Muddy, patchy pitch, leaning goal, wooden shed, chain-link fence |
+| training-1 | One tidy pitch, mini goals, cones, small brick changing hut |
+| training-2 | Two pitches, floodlights, two-storey gym building |
+| training-3 | Four striped pitches, glass performance centre, indoor dome |
+| youth-0 | Gravel pitch, jumpers for goalposts, portable cabin, kids in mixed shirts |
+| youth-1 | Brick clubhouse, one small pitch, coach with clipboard, matching kits |
+| youth-2 | Academy building with dormitory wing, two pitches, floodlights |
+| youth-3 | School-like campus, indoor hall, four small pitches |
+| stadium-0 | Railed pitch, one small wooden stand, grass banks |
+| stadium-1 | Two covered stands, open terraces, short floodlight pylons |
+| stadium-2 | Four roofed stands, corner floodlights, big crowd |
+| stadium-3 | Two-tier bowl with sweeping roof, packed crowd |
+| sponsor-small | Baker shaking hands with a club official outside a corner bakery |
+| sponsor-medium | Business owner and official with a plain shirt, factory and vans behind |
+| sponsor-large | Executives signing at a boardroom table, skyline at dusk |

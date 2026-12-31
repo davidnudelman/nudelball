@@ -27,6 +27,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       "Career: board objective and confidence, the sack, job offers, manager reputation",
       "Inbox with decisions: bids, sponsors, unhappy players, training camps, youth gems",
       "Money that adds up: weekly wages, gate receipts, TV money, a season ledger and rebased transfer values",
+      "City badges: every club carries a mark for its city, from an orca for Vancouver to a tram for Lisbon",
+      "Painted Office: the training ground, youth academy and stadium have a painting for each level, and each sponsor tier has its own scene",
       "Winter transfer window in weeks 15 to 17, and a transfer list for your own players",
       "Old saves are not compatible. Start a new career",
     ],
