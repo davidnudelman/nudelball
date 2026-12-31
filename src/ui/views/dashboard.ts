@@ -389,6 +389,20 @@ export function renderDashboard(
   if (dashTableWrap) {
     dashTableWrap.innerHTML = buildTableHTML(G, settings, div, teamLabelWithTrophiesFn);
   }
+
+  if (G.sacked) hideClubCards();
+}
+
+/**
+ * Hide the cards that describe the manager's club: honours, next fixture,
+ * scout report and league table. Used while he is out of work, when the
+ * job offers are the only thing on the desk. The normal render shows them
+ * again once he has a club.
+ */
+function hideClubCards(): void {
+  const tableCard = document.getElementById('dash-table-wrap')?.closest<HTMLElement>('.card');
+  const cards = ['club-trophies-card', 'next-fixture', 'team-status-card'].map(id => document.getElementById(id));
+  [...cards, tableCard].forEach((card) => { if (card) card.style.display = 'none'; });
 }
 
 /* ================================================================

@@ -122,16 +122,22 @@ export function updateTopBar(G: GameState, settings: Settings): void {
 
   const managerEl = document.getElementById('manager-info');
   if (managerEl) {
-    managerEl.innerHTML = '<span class="mgr-name">' + G.manager + '</span> — ' + teamLabel(pt) + ' (' + t(settings, 'div') + ' ' + pt.div + ')';
+    /* A sacked manager has no club until he takes a job. */
+    const club = G.sacked
+      ? t(settings, 'hubNoClub')
+      : teamLabel(pt) + ' (' + t(settings, 'div') + ' ' + pt.div + ')';
+    managerEl.innerHTML = '<span class="mgr-name">' + G.manager + '</span> — ' + club;
   }
 
   const seasonEl = document.getElementById('season-badge');
   if (seasonEl) {
-    seasonEl.innerHTML =
-      t(settings, 'season') + ' ' + G.season +
-      ' <span class="season-sep">|</span> ' +
-      `<span class="season-budget-icon">${icon('money', 12)}</span>$` +
-      budget.toLocaleString();
+    /* The old club's money is no longer his to see. */
+    const money = G.sacked
+      ? ''
+      : ' <span class="season-sep">|</span> ' +
+        `<span class="season-budget-icon">${icon('money', 12)}</span>$` +
+        budget.toLocaleString();
+    seasonEl.innerHTML = t(settings, 'season') + ' ' + G.season + money;
   }
 }
 

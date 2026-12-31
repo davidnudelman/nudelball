@@ -349,6 +349,9 @@ export const initNewGame = (): void => {
   G.scoutLevel = 0;
   G.loans = [];
   G.youthProspects = [];
+  /* Nothing from the last career may follow the manager into a new one. */
+  G.ledgerCarry = undefined;
+  G.seasonRecapData = null;
 
   /*
    * Create ALL teams from the expanded data table (~97 teams).

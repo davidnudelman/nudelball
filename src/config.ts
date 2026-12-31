@@ -971,7 +971,7 @@ export const isWindowOpen = (week: number): boolean =>
    ================================================================ */
 
 /** Gate receipts for a full house, by division. */
-export const GATE_BASE: Readonly<Record<number, number>> = { 1: 1900, 2: 1450, 3: 1000, 4: 700 } as const;
+export const GATE_BASE: Readonly<Record<number, number>> = { 1: 1900, 2: 1450, 3: 1000, 4: 750 } as const;
 
 /**
  * League prize money, paid at the end of the season by final position.
@@ -997,7 +997,7 @@ export const REST_STREAK_MULT = 2;
 export const GATE_STADIUM_BONUS = 0.08;
 
 /** League and television money paid every week, by division. */
-export const WEEKLY_TV_MONEY: Readonly<Record<number, number>> = { 1: 450, 2: 330, 3: 220, 4: 150 } as const;
+export const WEEKLY_TV_MONEY: Readonly<Record<number, number>> = { 1: 450, 2: 330, 3: 220, 4: 170 } as const;
 
 /* ================================================================
    1.0 — BOARD AND CAREER

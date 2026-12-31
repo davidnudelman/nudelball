@@ -100,6 +100,16 @@ describe('changing clubs between seasons', () => {
   });
 });
 
+describe('starting a new career', () => {
+  it('drops money and recaps left over from the last one', () => {
+    carryOver(liveGame, 'prizes', 2250);
+    liveGame.seasonRecapData = { season: 3 } as GameState['seasonRecapData'];
+    initNewGame();
+    expect(liveGame.ledgerCarry).toBeUndefined();
+    expect(liveGame.seasonRecapData).toBeNull();
+  });
+});
+
 describe('stamina recovery', () => {
   it('gives the normal rest for one match out and double from the second in a row', () => {
     const p = makePlayer('Rested Player', 'MID', 30, 25);
