@@ -16,7 +16,7 @@ import type {
   MatchEvent,
   MatchInjury,
   MatchSimOptions,
-  MatchTimeline,
+  TacticPlan,
   Player,
   Position,
   PowerLevels,
@@ -66,9 +66,10 @@ import {
   TEAM_TALKS,
 } from '../config';
 import { getOopPenalty, playerOvr, rand, clamp, pick } from './player';
-import { buildMatchTimeline } from './match-sim';
 import { decayAttribute, trainAttribute } from './attributes';
-import type { SimCardInput } from './match-sim';
+import { createMatch, playToEnd, ratingOf, staminaAfter, winnerOf } from './sim';
+import type { MatchSim, SideOptions, SimSide } from './sim';
+import { DEFAULT_PLAN, PLAN_PRESETS, aiPlanFor, clonePlan } from './tactics';
 
 // ---------------------------------------------------------------------------
 // Narrative Generation
@@ -881,264 +882,229 @@ export const updateMatchRecords = (f: Fixture, G: GameState): void => {
 // Core Match Simulation
 // ---------------------------------------------------------------------------
 
-/**
- * Simulate a complete match between home and away teams.
- *
- * This is the core match engine. It:
- * 1. Auto-selects AI team lineups.
- * 2. Calculates team strengths with tactic modifiers.
- * 3. Generates yellow/red card events.
- * 4. Plays the match out as possessions (passes, shots, turnovers) with
- *    shot volume and conversion calibrated to the expected goals.
- * 5. Derives goals, scorers and assists from the shots that went in.
- * 6. Tracks player appearances and goals.
- * 7. Updates match stats (points, standings).
- * 8. Updates player form for the human team.
- * 9. Applies stamina changes, injuries, and suspensions.
- *
- * The `options.difficulty` parameter (default 1.0) scales AI team strength,
- * allowing the game to be harder or easier.
- *
- * @param f - The fixture to simulate (mutated in-place with results).
- * @param G - The game state (mutated in-place).
- * @param options - Optional simulation parameters (tactic override, difficulty).
- * @returns The play-by-play timeline, for the animated match view.
- */
-export const simulateMatch = (f: Fixture, G: GameState, options?: MatchSimOptions): MatchTimeline => {
-  const { tacticOverride, difficulty = 1.0 } = options || {};
+/* ================================================================
+   RUNNING A MATCH (1.0 engine)
+   ================================================================ */
 
+/** Anything a result can be written to: a league fixture or a cup tie. */
+export interface ResultSink {
+  home: number;
+  away: number;
+  homeGoals: number | null;
+  awayGoals: number | null;
+  events: MatchEvent[];
+  injuries?: MatchInjury[];
+  motm?: string;
+  motmTeamId?: number;
+}
+
+/** Options for starting a match. */
+export interface StartMatchOptions {
+  /** AI strength multiplier from the difficulty setting */
+  difficulty?: number;
+  /** Knockout rules: extra time and penalties when level */
+  knockout?: boolean;
+  /** Neutral venue: no home advantage */
+  neutral?: boolean;
+  /** Let the engine manage the human side too (instant results) */
+  autoManageHuman?: boolean;
+}
+
+/**
+ * Instructions an AI club sends its team out with.
+ *
+ * @param team     - The AI club
+ * @param opponent - Who they are playing
+ * @param isHome   - Venue
+ * @param G        - Game state (league position context)
+ */
+export const aiPlan = (team: Team, opponent: Team, isHome: boolean, G: GameState): TacticPlan =>
+  aiPlanFor(selectAITactic(team, opponent, isHome, G), team.id);
+
+/**
+ * Prepare a match: pick AI lineups, resolve plans and team talks, and
+ * return a running simulation at minute 0.
+ *
+ * @param f    - Who is playing (home and away team ids)
+ * @param G    - Game state
+ * @param opts - Difficulty and competition rules
+ */
+export const startMatch = (f: { home: number; away: number }, G: GameState, opts: StartMatchOptions = {}): MatchSim => {
   const homeTeam = G.teams[f.home];
   const awayTeam = G.teams[f.away];
-
-  /* Auto-select AI teams */
   autoSelectAI(homeTeam, G.playerTeamId!);
   autoSelectAI(awayTeam, G.playerTeamId!);
-
-  /* Determine tactics — AI teams now choose dynamically (#1) */
-  const isPlayerHome = f.home === G.playerTeamId;
-  const isPlayerAway = f.away === G.playerTeamId;
-  const pTac = tacticOverride || (isPlayerHome || isPlayerAway ? G.tactic : 'balanced');
-
-  const homeTacId: TacticId = isPlayerHome ? pTac : selectAITactic(homeTeam, awayTeam, true, G);
-  const awayTacId: TacticId = isPlayerAway ? pTac : selectAITactic(awayTeam, homeTeam, false, G);
-  const homeTac = TACTICS[homeTacId] || TACTICS.balanced;
-  const awayTac = TACTICS[awayTacId] || TACTICS.balanced;
-
-  /* Update On Fire status before strength calculation */
   updateOnFireStatus(homeTeam);
   updateOnFireStatus(awayTeam);
 
-  /* Calculate base strengths with tactic synergy */
-  let hs = teamStrength(homeTeam, homeTacId);
-  let as_ = teamStrength(awayTeam, awayTacId);
-
-  /* Apply difficulty scaling to AI teams */
-  if (f.home !== G.playerTeamId) hs *= difficulty;
-  if (f.away !== G.playerTeamId) as_ *= difficulty;
-
-  /* --- Team talk effects (player's team only) --- */
-  let ttYellowRisk = 1.0;
-  let ttStaminaDrain = 1.0;
-  if (G.activeTeamTalk && (isPlayerHome || isPlayerAway)) {
-    const tt = TEAM_TALKS[G.activeTeamTalk];
-    if (tt) {
-      const eff: TeamTalkEffect = tt.effect;
-      /* Apply morale boost to the player's team (temporary, not persisted) */
-      if (eff.morale) {
-        const moraleMult = 1 + (eff.morale * 0.005);
-        if (isPlayerHome) hs *= moraleMult;
-        else as_ *= moraleMult;
-      }
-      /* Attack and defense bonuses */
-      if (eff.atkBonus) {
-        if (isPlayerHome) hs *= (1 + eff.atkBonus);
-        else as_ *= (1 + eff.atkBonus);
-      }
-      if (eff.defBonus) {
-        /* Defense bonus reduces opponent's effective strength slightly */
-        if (isPlayerHome) as_ *= (1 - eff.defBonus);
-        else hs *= (1 - eff.defBonus);
-      }
-      /* Home advantage bonus */
-      if (eff.homeBonus && isPlayerHome) {
-        hs *= (1 + eff.homeBonus);
-      }
-      /* Tactic synergy bonus */
-      if (eff.tacticBonus) {
-        if (isPlayerHome) hs *= (1 + eff.tacticBonus);
-        else as_ *= (1 + eff.tacticBonus);
-      }
-      /* Track multipliers to apply later */
-      if (eff.yellowRisk) ttYellowRisk = eff.yellowRisk;
-      if (eff.staminaDrain) ttStaminaDrain = eff.staminaDrain;
-      /* Form boost for starters */
-      if (eff.formBoost) {
-        const playerTeam = G.teams[G.playerTeamId!];
-        for (const p of playerTeam.players.filter(pl => pl.selected)) {
-          p.form = Math.min((p.form || 0) + eff.formBoost, 3);
+  const difficulty = opts.difficulty ?? 1;
+  const sideFor = (team: Team, opponent: Team, isHome: boolean): SideOptions => {
+    if (team.id === G.playerTeamId) {
+      const talk = G.activeTeamTalk ? TEAM_TALKS[G.activeTeamTalk]?.effect : undefined;
+      if (talk?.formBoost) {
+        for (const p of team.players.filter(pl => pl.selected)) {
+          p.form = Math.min((p.form || 0) + talk.formBoost, FORM_MAX);
         }
       }
-      /* Young player boost */
-      if (eff.youngBoost) {
-        const playerTeam = G.teams[G.playerTeamId!];
-        for (const p of playerTeam.players.filter(pl => pl.selected && pl.age <= 21)) {
-          /* Temporary skill boost applied through effective OVR */
-          p.subbedIn = true; /* Reuse subbedIn flag for +10% OVR boost */
-        }
+      return { plan: G.plan ?? DEFAULT_PLAN, ai: !!opts.autoManageHuman, talk };
+    }
+    /* A side in a title race or relegation scrap is less predictable. */
+    const nerves = isUnderPressure(team, G) ? 1 + (Math.random() - 0.5) * PRESSURE_VARIANCE * 2 : 1;
+    const humanInvolved = f.home === G.playerTeamId || f.away === G.playerTeamId;
+    return {
+      plan: aiPlan(team, opponent, isHome, G),
+      ai: true,
+      mult: (humanInvolved ? difficulty : 1) * nerves,
+    };
+  };
+
+  return createMatch(homeTeam, awayTeam, {
+    home: sideFor(homeTeam, awayTeam, true),
+    away: sideFor(awayTeam, homeTeam, false),
+    knockout: opts.knockout,
+    neutral: opts.neutral,
+  });
+};
+
+/**
+ * Fitness after a match: starters and substitutes keep what the engine
+ * left them with, everyone else rests. Injuries picked up in the match
+ * are written to the squad.
+ *
+ * @param side - The side as it finished the match
+ * @returns Injuries suffered, for the match report
+ */
+export const applyPostMatchFitness = (side: SimSide): MatchInjury[] => {
+  const injuries: MatchInjury[] = [];
+  const played = new Map(side.appeared.map(sp => [sp.ref, sp]));
+  for (const p of side.team.players) {
+    const sp = played.get(p);
+    if (!sp) {
+      /* Rested: recover, and count down any existing injury. */
+      if (p.injuredFor > 0) p.injuredFor = Math.max(0, p.injuredFor - 1);
+      p.stamina = Math.min(100, p.stamina + 12);
+      p.benchStreak = (p.benchStreak || 0) + 1;
+      continue;
+    }
+    p.matchesPlayed = (p.matchesPlayed || 0) + 1;
+    p.stamina = staminaAfter(sp);
+    p.benchStreak = 0;
+    /* Playing exhausted wears a player down. */
+    if (p.stamina < 45 && Math.random() < 0.2) decayAttribute(p, true);
+    if (sp.injuredFor > 0) {
+      p.injuredFor = sp.injuredFor;
+      p.selected = false;
+      injuries.push({ name: p.name, teamId: side.teamId, duration: sp.injuredFor });
+    }
+  }
+  return injuries;
+};
+
+/**
+ * Write a finished match into the game: result, scorers, cards,
+ * suspensions, fitness, form, morale and (for league games) the table.
+ *
+ * @param sim    - A finished simulation
+ * @param f      - Fixture or tie to write the result to
+ * @param G      - Game state
+ * @param league - True when the match counts for the league table and records
+ */
+export const finalizeMatch = (sim: MatchSim, f: ResultSink, G: GameState, league = true): void => {
+  const homeTeam = sim.home.team;
+  const awayTeam = sim.away.team;
+  const isPlayerHome = f.home === G.playerTeamId;
+  const isPlayerAway = f.away === G.playerTeamId;
+
+  f.homeGoals = sim.homeGoals;
+  f.awayGoals = sim.awayGoals;
+
+  /* Events, with a line of commentary for the report. */
+  f.events = sim.events.map((ev) => {
+    const side = ev.teamId === sim.home.teamId ? sim.home : sim.away;
+    if (ev.type === 'goal') {
+      const scorer = side.appeared.find(sp => sp.name === ev.scorer);
+      return { ...ev, narrative: generateGoalNarrative(ev.scorer || '', scorer?.pos || 'STR', ev.minute) };
+    }
+    if (ev.type === 'yellow') return { ...ev, narrative: generateYellowNarrative(ev.playerName || '') };
+    if (ev.type === 'red') return { ...ev, narrative: generateRedNarrative(ev.playerName || '') };
+    return { ...ev };
+  }).sort((a, b) => a.minute - b.minute);
+
+  /* Individual records. */
+  for (const side of [sim.home, sim.away]) {
+    for (const sp of side.appeared) {
+      const p = sp.ref;
+      p.seasonApps = (p.seasonApps || 0) + 1;
+      p.careerApps = (p.careerApps || 0) + 1;
+      if (sp.goals > 0) {
+        p.seasonGoals = (p.seasonGoals || 0) + sp.goals;
+        p.careerGoals = (p.careerGoals || 0) + sp.goals;
+        if (league) for (let i = 0; i < sp.goals; i++) recordGoal(G, side.teamId, p.name);
       }
+      if (sp.yellows > 0 && !sp.sentOff) p.seasonYellows = (p.seasonYellows || 0) + sp.yellows;
+      if (sp.sentOff) p.seasonReds = (p.seasonReds || 0) + 1;
     }
   }
 
-  /* Pressure mechanic — title race / relegation battle adds variance */
-  const homePressure = isUnderPressure(homeTeam, G);
-  const awayPressure = isUnderPressure(awayTeam, G);
-  if (homePressure) hs *= (1 + (Math.random() - 0.5) * PRESSURE_VARIANCE * 2);
-  if (awayPressure) as_ *= (1 + (Math.random() - 0.5) * PRESSURE_VARIANCE * 2);
-
-  /* --- Formation-tactic synergy --- */
-  const homeFormIdx = isPlayerHome ? (G.selectedFormationIdx ?? DEFAULT_FORMATION_IDX) : (homeTeam.aiFormation ?? DEFAULT_FORMATION_IDX);
-  const awayFormIdx = isPlayerAway ? (G.selectedFormationIdx ?? DEFAULT_FORMATION_IDX) : (awayTeam.aiFormation ?? DEFAULT_FORMATION_IDX);
-  const homeFormLabel = FORMATIONS[homeFormIdx]?.label ?? FORMATIONS[DEFAULT_FORMATION_IDX].label;
-  const awayFormLabel = FORMATIONS[awayFormIdx]?.label ?? FORMATIONS[DEFAULT_FORMATION_IDX].label;
-
-  const homeFTS = FORMATION_TACTIC_SYNERGY[homeFormLabel]?.[homeTacId] ?? 1.0;
-  const awayFTS = FORMATION_TACTIC_SYNERGY[awayFormLabel]?.[awayTacId] ?? 1.0;
-
-  /* --- Tactic counter matchup --- */
-  const homeCounterMult = TACTIC_COUNTER[homeTacId]?.[awayTacId] ?? 1.0;
-  const awayCounterMult = TACTIC_COUNTER[awayTacId]?.[homeTacId] ?? 1.0;
-
-  /* --- Positional power matchups (STR vs DEF, midfield control) --- */
-  const homePower = getTeamPowerLevels(homeTeam);
-  const awayPower = getTeamPowerLevels(awayTeam);
-
-  /* Attacking advantage: my strikers vs their defenders */
-  const homeAtkRatio = homePower.STR / Math.max(awayPower.DEF, 1);
-  const awayAtkRatio = awayPower.STR / Math.max(homePower.DEF, 1);
-  /* Clamp to [0.8, 1.2] so it nudges but doesn't dominate */
-  const homeAtkMult = 1 + (Math.min(Math.max(homeAtkRatio - 1, -0.2), 0.2)) * POSITIONAL_POWER_WEIGHT;
-  const awayAtkMult = 1 + (Math.min(Math.max(awayAtkRatio - 1, -0.2), 0.2)) * POSITIONAL_POWER_WEIGHT;
-
-  /* Midfield control: winner gets a small xG bonus, loser gets a small penalty */
-  const totalMid = homePower.MID + awayPower.MID + 1;
-  const homeMidShare = homePower.MID / totalMid;
-  const awayMidShare = awayPower.MID / totalMid;
-  /* Ranges ~0.96 to ~1.04 */
-  const homeMidMult = 1 + (homeMidShare - 0.5) * POSITIONAL_POWER_WEIGHT;
-  const awayMidMult = 1 + (awayMidShare - 0.5) * POSITIONAL_POWER_WEIGHT;
-
-  /* Calculate expected goals — all factors combined */
-  const homeExp = Math.max(0.3,
-    ((hs - as_) / 15 + homeTac.homeBonus * homeFTS) * awayTac.defPenalty
-    * homeCounterMult * homeAtkMult * homeMidMult
-  );
-  const awayExp = Math.max(0.3,
-    ((as_ - hs) / 15 + awayTac.awayBonus * awayFTS) * homeTac.defPenalty
-    * awayCounterMult * awayAtkMult * awayMidMult
-  );
-
-  /* --- Card events first, so the possession engine can react to red cards --- */
-  const homeYellowMult = isPlayerHome ? ttYellowRisk : 1.0;
-  const awayYellowMult = isPlayerAway ? ttYellowRisk : 1.0;
-  const cardEvents: MatchEvent[] = [];
-  generateCardEvents(homeTeam, f.home, cardEvents, homeYellowMult);
-  generateCardEvents(awayTeam, f.away, cardEvents, awayYellowMult);
-  const cardInputs: SimCardInput[] = cardEvents.map(ev => ({
-    teamId: ev.teamId,
-    minute: ev.minute,
-    type: ev.type === 'red' ? 'red' : 'yellow',
-    playerName: ev.playerName || '',
-  }));
-
-  /* --- Play the match out as possessions, calibrated to the expected goals --- */
-  const timeline = buildMatchTimeline(
-    { team: homeTeam, teamId: f.home, tactic: homeTacId, expGoals: homeExp, strength: hs },
-    { team: awayTeam, teamId: f.away, tactic: awayTacId, expGoals: awayExp, strength: as_ },
-    cardInputs,
-  );
-
-  f.homeGoals = timeline.homeGoals;
-  f.awayGoals = timeline.awayGoals;
-  f.events = [];
-
-  /* Goals are the shots that went in — record scorer, assist and narrative */
-  for (const play of timeline.plays) {
-    if (play.outcome !== 'goal' || play.shooterSlot == null) continue;
-    const lineup = play.home ? timeline.home : timeline.away;
-    const team = play.home ? homeTeam : awayTeam;
-    const scorerSlot = lineup[play.shooterSlot];
-    const assist = play.assistSlot != null ? lineup[play.assistSlot]?.name : undefined;
-    const narrative = generateGoalNarrative(scorerSlot.name, scorerSlot.pos, play.minute);
-    f.events.push({ type: 'goal', teamId: play.teamId, minute: play.minute, scorer: scorerSlot.name, assist, narrative });
-    recordGoal(G, play.teamId, scorerSlot.name);
-    const sp = team.players.find(p => p.name === scorerSlot.name);
-    if (sp) {
-      sp.seasonGoals = (sp.seasonGoals || 0) + 1;
-      sp.careerGoals = (sp.careerGoals || 0) + 1;
-    }
+  if (league) {
+    updateMatchStats(f as Fixture, G);
+    updateMatchRecords(f as Fixture, G);
   }
 
-  f.events.push(...cardEvents);
-
-  /* Sort events chronologically */
-  f.events.sort((a, b) => a.minute - b.minute);
-
-  /* Track appearances for selected players */
-  for (const p of homeTeam.players.filter(pl => pl.selected)) {
-    p.seasonApps = (p.seasonApps || 0) + 1;
-    p.careerApps = (p.careerApps || 0) + 1;
-  }
-  for (const p of awayTeam.players.filter(pl => pl.selected)) {
-    p.seasonApps = (p.seasonApps || 0) + 1;
-    p.careerApps = (p.careerApps || 0) + 1;
-  }
-
-  /* Update standings */
-  updateMatchStats(f, G);
-
-  /* Update Trophy Room records */
-  updateMatchRecords(f, G);
-
-  /* Detect derby match (#13) */
   const isDerby = (homeTeam.rivals ?? []).includes(awayTeam.id) ||
     (awayTeam.rivals ?? []).includes(homeTeam.id);
-
-  /* Update form for player's team — pressure amplifies form changes */
   const playerTeam = isPlayerHome ? homeTeam : isPlayerAway ? awayTeam : null;
-  const pressureActive = playerTeam ? isUnderPressure(playerTeam, G) : false;
-  if (isPlayerHome || isPlayerAway) {
-    updatePlayerForm(f, G, isDerby, pressureActive);
+  if (playerTeam) {
+    updatePlayerForm(f as Fixture, G, isDerby, isUnderPressure(playerTeam, G));
   }
 
-  /* Update morale (#4) */
-  updateMorale(homeTeam, f.homeGoals!, f.awayGoals!, isDerby);
-  updateMorale(awayTeam, f.awayGoals!, f.homeGoals!, isDerby);
+  /* Penalty shoot-outs count as wins for morale. */
+  const result = winnerOf(sim);
+  const homeMoraleGoals = result === 'home' ? 1 : 0;
+  const awayMoraleGoals = result === 'away' ? 1 : 0;
+  updateMorale(homeTeam, homeMoraleGoals, awayMoraleGoals, isDerby);
+  updateMorale(awayTeam, awayMoraleGoals, homeMoraleGoals, isDerby);
 
-  /* Apply stamina changes and injuries */
-  /* Apply team talk stamina drain multiplier to player's team */
-  const homeStamMult = isPlayerHome ? ttStaminaDrain : 1.0;
-  const awayStamMult = isPlayerAway ? ttStaminaDrain : 1.0;
-  const homeInj = applyStaminaChanges(homeTeam, homeStamMult);
-  const awayInj = applyStaminaChanges(awayTeam, awayStamMult);
-  f.injuries = [...homeInj, ...awayInj];
-
-  /* Apply suspensions from cards */
+  f.injuries = [...applyPostMatchFitness(sim.home), ...applyPostMatchFitness(sim.away)];
   applyCardSuspensions(homeTeam, f.events);
   applyCardSuspensions(awayTeam, f.events);
 
-  /* Select Man of the Match */
-  const motm = selectMOTM(homeTeam, awayTeam, f);
-  if (motm) {
-    f.motm = motm.name;
-    f.motmTeamId = motm.teamId;
+  /* Man of the match: best rating on the pitch. */
+  let best: { name: string; teamId: number; rating: number } | null = null;
+  for (const side of [sim.home, sim.away]) {
+    for (const sp of side.appeared) {
+      const rating = ratingOf(sp) + Math.random() * 0.2;
+      if (!best || rating > best.rating) best = { name: sp.name, teamId: side.teamId, rating };
+    }
+  }
+  if (best) {
+    f.motm = best.name;
+    f.motmTeamId = best.teamId;
   }
 
-  /* Update On Fire status after form changes */
   updateOnFireStatus(homeTeam);
   updateOnFireStatus(awayTeam);
+  if (playerTeam) {
+    for (const p of playerTeam.players) p.subbedIn = false;
+    G.activeTeamTalk = null;
+  }
+};
 
-  /* Clear team talk after match */
-  G.activeTeamTalk = null;
-
-  return timeline;
+/**
+ * Simulate a whole match instantly and write the result.
+ *
+ * @param f       - League fixture to play
+ * @param G       - Game state
+ * @param options - Difficulty; `tacticOverride` forces a preset for the human side
+ * @returns The finished simulation (for reports and tests)
+ */
+export const simulateMatch = (f: Fixture, G: GameState, options?: MatchSimOptions): MatchSim => {
+  const { tacticOverride, difficulty = 1.0 } = options || {};
+  const savedPlan = G.plan;
+  if (tacticOverride) G.plan = clonePlan(PLAN_PRESETS[tacticOverride], false);
+  const sim = startMatch(f, G, { difficulty, autoManageHuman: true });
+  G.plan = savedPlan;
+  playToEnd(sim);
+  finalizeMatch(sim, f, G, true);
+  return sim;
 };

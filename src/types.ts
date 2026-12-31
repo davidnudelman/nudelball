@@ -82,7 +82,7 @@ export type PlayerRole = 'playmaker' | 'targetMan' | 'ballWinner' | 'speedster' 
 export type ReputationTier = 'novice' | 'amateur' | 'semiPro' | 'professional' | 'worldClass' | 'legend';
 
 /** Trophy types awarded at season end */
-export type TrophyType = 'gold_trophy' | 'silver_trophy' | 'gold_medal' | 'silver_medal';
+export type TrophyType = 'gold_trophy' | 'silver_trophy' | 'gold_medal' | 'silver_medal' | 'cup';
 
 /** Procedural team logo shape options */
 export type TeamLogoShape = 'shield' | 'circle' | 'hex' | 'diamond' | 'pennant' | 'octagon' | 'badge' | 'banner';
@@ -264,6 +264,8 @@ export interface MatchEvent {
   narrative?: string;
   /** Name of the player who provided the assist (only for 'goal' events) */
   assist?: string;
+  /** Player leaving the pitch on a substitution */
+  offName?: string;
 }
 
 /** An animated match event — uses 'min' instead of 'minute' */
@@ -749,6 +751,17 @@ export interface SeasonRecapData {
   financialAwards: Array<{ teamId: number; type: string; amount: number }>;
   /** Total cash earned by the player this season */
   playerTotalCash: number;
+  /** The board's verdict on the season (1.0) */
+  verdict?: {
+    objective: BoardObjective;
+    met: boolean;
+    position: number;
+    div: number;
+    reputationChange: number;
+    sacked: boolean;
+  } | null;
+  /** Cup winner's name, when the cup was completed (1.0) */
+  cupChampion?: string;
 }
 
 /* ===== Difficulty Settings ===== */
@@ -927,7 +940,7 @@ export interface PlaySegment {
 }
 
 /** How a possession ended. */
-export type PlayOutcome = 'goal' | 'saved' | 'off' | 'blocked' | 'intercepted' | 'tackled';
+export type PlayOutcome = 'goal' | 'saved' | 'off' | 'blocked' | 'intercepted' | 'tackled' | 'foul';
 
 /** One possession: a chain of passes ending in a shot or a turnover. */
 export interface MatchPlay {
@@ -950,6 +963,14 @@ export interface MatchPlay {
   xg?: number;
   /** Per-play random seed used to wobble idle player positions */
   seed: number;
+  /** Set-piece type when the shot did not come from open play */
+  setPiece?: 'penalty' | 'freekick';
+  /** True when the finish was a header */
+  header?: boolean;
+  /** Card shown to the defender who ended the play */
+  card?: 'yellow' | 'red';
+  /** Lineup slot (attacking side) of a player hurt in the challenge */
+  injuredSlot?: number;
 }
 
 /** A player dismissed during the match (removed from the pitch afterwards). */
