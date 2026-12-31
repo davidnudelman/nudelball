@@ -1082,13 +1082,17 @@ html.light .pos-str {
   transform: scale(0.97);
 }
 
-/* Primary button — accent colored */
-.btn-primary {
+/* Primary button: accent colored. `.btn-accent` is the same button under
+   the name the season recap, market and dialogs use. */
+.btn-primary,
+.btn-accent {
   background: var(--accent);
+  border: 0;
   color: #fff;
 }
 
-.btn-primary:hover {
+.btn-primary:hover,
+.btn-accent:hover {
   background: var(--accent2);
   box-shadow: 0 4px 12px rgba(79, 195, 247, 0.3);
 }

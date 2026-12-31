@@ -237,10 +237,21 @@ export const decayAttribute = (p: Player, physical = false): void => {
 };
 
 /**
- * Weekly wage for a player, paid only by the manager's club.
- * Quadratic in skill so stars are a real budget decision.
+ * Share of the full wage a player asks for at his age. Veterans accept
+ * less, which gives a reason to keep an experienced player whose resale
+ * value has gone.
  *
- * @param p - Anything with a skill rating
+ * @param age - Player age (defaults to a peak-age player)
  */
-export const playerWage = (p: { skill: number }): number =>
-  Math.max(5, Math.round(p.skill * p.skill * 0.04));
+export const wageAgeFactor = (age = 25): number =>
+  age <= 30 ? 1 : age <= 32 ? 0.85 : age <= 34 ? 0.7 : 0.55;
+
+/**
+ * Weekly wage for a player, paid only by the manager's club.
+ * Quadratic in skill so stars are a real budget decision, with a
+ * discount for players past thirty.
+ *
+ * @param p - Anything with a skill rating and, optionally, an age
+ */
+export const playerWage = (p: { skill: number; age?: number }): number =>
+  Math.max(5, Math.round(p.skill * p.skill * 0.04 * wageAgeFactor(p.age)));

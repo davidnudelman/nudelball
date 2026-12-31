@@ -151,6 +151,7 @@ import { renderClub } from './ui/views/club';
 import { renderHistory } from './ui/views/history';
 import { renderTrophyRoom } from './ui/views/trophy-room';
 import { renderTeamProfile, openTeamProfile } from './ui/views/team-profile';
+import { book } from './engine/ledger';
 import { renderPlayerProfile, showPlayerProfile } from './ui/views/player-profile';
 import { runLiveMatch } from './ui/views/live-match';
 import type { OtherResult } from './ui/views/live-match';
@@ -1182,6 +1183,7 @@ function upgradeFacility(facilityKey: string): void {
   const budget = G.budgets[G.playerTeamId] || 0;
   if (budget < cost) return;
   G.budgets[G.playerTeamId] -= cost;
+  book(G, 'facilities', cost);
   fac[facilityKey] = currentLevel + 1;
   SFX.click();
   saveGame();
@@ -1237,6 +1239,7 @@ function upgradeScout(): void {
   const budget = G.budgets[G.playerTeamId] || 0;
   if (budget < cost) return;
   G.budgets[G.playerTeamId] -= cost;
+  book(G, 'facilities', cost);
   G.scoutLevel = (currentLevel + 1) as import('./types').ScoutLevel;
   SFX.click();
   saveGame();

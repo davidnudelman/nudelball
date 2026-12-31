@@ -657,9 +657,11 @@ export const POSITIONAL_POWER_WEIGHT = 0.20;
 
 /** Available sponsorship tiers */
 export const SPONSORSHIP_TIERS: readonly Sponsorship[] = [
-  { tier: 'small', incomePerSeason: 500, requiredDiv: 4 },
-  { tier: 'medium', incomePerSeason: 1000, requiredDiv: 3 },
-  { tier: 'large', incomePerSeason: 2000, requiredDiv: 1 },
+  /* Each deal is worth roughly a tenth of a season's wage bill in the
+     lowest division that can sign it. */
+  { tier: 'small', incomePerSeason: 1250, requiredDiv: 4 },
+  { tier: 'medium', incomePerSeason: 2000, requiredDiv: 3 },
+  { tier: 'large', incomePerSeason: 3750, requiredDiv: 1 },
 ] as const;
 
 /* ================================================================
@@ -969,13 +971,33 @@ export const isWindowOpen = (week: number): boolean =>
    ================================================================ */
 
 /** Gate receipts for a full house, by division. */
-export const GATE_BASE: Readonly<Record<number, number>> = { 1: 1900, 2: 1450, 3: 1000, 4: 700 } as const;
+export const GATE_BASE: Readonly<Record<number, number>> = { 1: 1900, 2: 1450, 3: 1050, 4: 750 } as const;
+
+/**
+ * League prize money, paid at the end of the season by final position.
+ * The champions of a division get the amount below; the prize falls in
+ * even steps to `LEAGUE_PRIZE_FLOOR` of it for the bottom club. Higher
+ * divisions pay more, so promotion is worth chasing.
+ */
+export const LEAGUE_PRIZE_TOP: Readonly<Record<number, number>> = { 1: 7000, 2: 5000, 3: 3500, 4: 2500 } as const;
+
+/** Share of the top prize paid to the club that finishes last. */
+export const LEAGUE_PRIZE_FLOOR = 0.25;
+
+/** Stamina a player gets back in the week after a match he played in. */
+export const PLAYED_RECOVERY = 8;
+
+/** Stamina a player gets back for a match he sat out. */
+export const REST_RECOVERY = 20;
+
+/** Multiplier on `REST_RECOVERY` from the second match in a row sat out. */
+export const REST_STREAK_MULT = 2;
 
 /** Extra gate income per stadium level. */
 export const GATE_STADIUM_BONUS = 0.08;
 
 /** League and television money paid every week, by division. */
-export const WEEKLY_TV_MONEY: Readonly<Record<number, number>> = { 1: 450, 2: 330, 3: 220, 4: 150 } as const;
+export const WEEKLY_TV_MONEY: Readonly<Record<number, number>> = { 1: 450, 2: 330, 3: 245, 4: 170 } as const;
 
 /* ================================================================
    1.0 — BOARD AND CAREER

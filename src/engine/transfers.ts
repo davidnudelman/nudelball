@@ -451,32 +451,6 @@ export const aiDoTransfers = (G: GameState): void => {
 // Season Income
 // ---------------------------------------------------------------------------
 
-/**
- * Award end-of-season income to all active teams.
- *
- * Income consists of:
- * - A base amount by division (Div 1: $5,000, Div 4: $1,000).
- * - Win bonus per match won (scaled inversely by division).
- * - Draw bonus per match drawn (scaled inversely by division).
- *
- * @param G - The game state (mutated: G.budgets updated).
- */
-export const awardSeasonIncome = (G: GameState): void => {
-  const DIV_SEASON_INCOME: Record<number, number> = { 1: 5000, 2: 3500, 3: 2000, 4: 1000 };
-  const DIV_WIN_BONUS: Record<number, number> = { 1: 100, 2: 150, 3: 250, 4: 350 };
-  const DIV_DRAW_BONUS: Record<number, number> = { 1: 30, 2: 50, 3: 80, 4: 100 };
-
-  for (const team of G.teams) {
-    if (team.div < 1 || team.div > 4) continue;
-    let income = DIV_SEASON_INCOME[team.div] || 1000;
-    const winBonus = DIV_WIN_BONUS[team.div] || 150;
-    const drawBonus = DIV_DRAW_BONUS[team.div] || 50;
-    income += team.seasonStats.w * winBonus;
-    income += team.seasonStats.d * drawBonus;
-    G.budgets[team.id] = (G.budgets[team.id] || 0) + income;
-  }
-};
-
 // ---------------------------------------------------------------------------
 // NEW: Buy Players from AI Teams
 // ---------------------------------------------------------------------------

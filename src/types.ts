@@ -731,6 +731,12 @@ export interface GameState {
   inboxSeq?: number;
   /** Season balance sheet for the manager's club */
   ledger?: FinanceLedger;
+  /**
+   * Money paid between seasons (league prize, season sponsor, stadium
+   * income). It is banked at once and written into the next season's
+   * accounts when they open, so the accounts match the bank balance.
+   */
+  ledgerCarry?: Partial<FinanceLedger>;
   /** Clubs managed over the career */
   stints?: CareerStint[];
 }
@@ -1014,7 +1020,7 @@ export interface SeasonAward {
 /** A financial award at season end */
 export interface FinancialAward {
   team: Team;
-  type: 'champion' | 'runnerUp' | 'promotion' | 'avoidRelegation' | 'relegation' | 'parachute' | 'solidarityPaid' | 'solidarityReceived';
+  type: 'leaguePrize' | 'champion' | 'runnerUp' | 'promotion' | 'avoidRelegation' | 'relegation' | 'parachute' | 'solidarityPaid' | 'solidarityReceived';
   amount: number;
 }
 
@@ -1283,6 +1289,8 @@ export interface FinanceLedger {
   transfersIn: number;
   transfersOut: number;
   other: number;
+  /** Spent on facility and scouting upgrades (absent in older saves) */
+  facilities?: number;
 }
 
 /** Career-long record of clubs managed. */

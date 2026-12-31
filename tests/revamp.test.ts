@@ -205,7 +205,9 @@ describe('match engine', () => {
   it('drains energy over ninety minutes', () => {
     const [home, away] = twoClubs();
     const sim = playToEnd(createMatch(home, away));
-    const outfield = sim.home.players.slice(1);
+    /* Starters only: a substitute sent on in the 90th minute is still fresh. */
+    const outfield = sim.home.players.slice(1).filter(p => p.cameOn === 0);
+    expect(outfield.length).toBeGreaterThan(0);
     expect(Math.max(...outfield.map(p => p.energy))).toBeLessThan(100);
   });
 

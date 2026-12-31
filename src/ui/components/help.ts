@@ -83,7 +83,7 @@ export function renderHelp(_settings: Settings): void {
       title: 'Squad Management',
       content: `
         <p>Select 11 players from your squad. Assign each a <b>formation role</b> using the dropdown. Every squad must have exactly 1 GK.</p>
-        <p><b>Stamina</b> drains each match (815%). Players below 50% risk losing skill. Bench players recover 12% per week, so rotate your squad!</p>
+        <p><b>Stamina</b> drains with every match played, faster at high tempo and high pressing. A player who played gets 8 points back during the week. A player who sat the match out gets 20, and 40 for each further match in a row on the sidelines. Players below 45% risk losing skill, so rotate your squad.</p>
         <p><b>Fresh players</b> () have been benched 3+ matches and get a <b>+10% OVR boost</b> when selected.</p>
         <p><b>Injured</b> () and <b>suspended</b> () players cannot be selected until they recover.</p>
         <p><b>Auto-Pick</b> selects the best 11 for your formation using stamina-weighted skill, form, OOP fit, and freshness. Players below 60% stamina are excluded when possible.</p>

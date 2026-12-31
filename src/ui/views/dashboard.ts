@@ -389,6 +389,20 @@ export function renderDashboard(
   if (dashTableWrap) {
     dashTableWrap.innerHTML = buildTableHTML(G, settings, div, teamLabelWithTrophiesFn);
   }
+
+  if (G.sacked) hideClubCards();
+}
+
+/**
+ * Hide the cards that describe the manager's club: honours, next fixture,
+ * scout report and league table. Used while he is out of work, when the
+ * job offers are the only thing on the desk. The normal render shows them
+ * again once he has a club.
+ */
+function hideClubCards(): void {
+  const tableCard = document.getElementById('dash-table-wrap')?.closest<HTMLElement>('.card');
+  const cards = ['club-trophies-card', 'next-fixture', 'team-status-card'].map(id => document.getElementById(id));
+  [...cards, tableCard].forEach((card) => { if (card) card.style.display = 'none'; });
 }
 
 /* ================================================================
@@ -544,7 +558,10 @@ function renderSeasonRecap(
     h += `</div>`;
     h += `<div class="fate-line ${fateCls}"><span class="inline-icon">${fateIcon}</span> ${fateText}</div>`;
     if (recap.playerTotalCash > 0) {
-      h += `<div class="season-earnings"><span class="inline-icon">${icon('money', 14)}</span> Season earnings: $${recap.playerTotalCash.toLocaleString()}</div>`;
+      /* Say where the money came from: the league prize is most of it. */
+      const leaguePrize = recap.financialAwards.find(fa => fa.teamId === G.playerTeamId && fa.type === 'leaguePrize');
+      const prizeNote = leaguePrize ? ` <span style="color:var(--text-dim)">(league prize $${leaguePrize.amount.toLocaleString()})</span>` : '';
+      h += `<div class="season-earnings"><span class="inline-icon">${icon('money', 14)}</span> Prize money: $${recap.playerTotalCash.toLocaleString()}${prizeNote}</div>`;
     }
     h += `</div>`;
   }

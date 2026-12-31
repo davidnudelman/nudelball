@@ -142,7 +142,7 @@ function motifSvg(motif: TeamLogoMotif, variant: number): string {
  *
  * @param logo - Shape, motif and variant
  * @param c1   - Primary club colour (badge fill)
- * @param c2   - Secondary club colour (shading and accent)
+ * @param c2   - Secondary club colour (shading)
  * @param city - Club name, which is its city
  */
 export function teamLogoSvg(logo: TeamLogo, c1: string, c2: string, city?: string): string {
@@ -152,13 +152,9 @@ export function teamLogoSvg(logo: TeamLogo, c1: string, c2: string, city?: strin
     ? `<image href="${markUrl}" x="5.5" y="5.5" width="21" height="21" preserveAspectRatio="xMidYMid meet"/>`
     : motifSvg(logo.motif, logo.variant);
   const shadeOpacity = (0.2 + ((logo.variant % 6) * 0.08)).toFixed(2);
-  const slashX = 6 + ((logo.variant % 5) * 4);
-  const slashWidth = 4 + ((logo.variant % 4) * 1.2);
-  const accent = `<rect x="${slashX}" y="3" width="${slashWidth}" height="26" rx="2.2" fill="${c2}" opacity="0.22"/>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" preserveAspectRatio="xMidYMid meet" aria-hidden="true">` +
     `<g fill="${c1}" stroke="rgba(0,0,0,0.35)" stroke-width="1">${bgPath}</g>` +
     `<g fill="${c2}" opacity="${shadeOpacity}">${bgPath}</g>` +
-    `<g>${accent}</g>` +
     `<g style="color:#ffffff;filter:drop-shadow(0 1px 1px rgba(0,0,0,0.35))">${motif}</g>` +
     `</svg>`;
 }

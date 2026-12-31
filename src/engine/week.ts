@@ -14,6 +14,7 @@ import { CUP_ROUNDS, NUM_DIVISIONS, SEASON_WEEKS, TRANSFER_DEADLINE_WEEK, WINTER
 import { captureFinish, initCareer, pushInbox, seasonReview, settleMatchDay, startCareerSeason, updateBoardAfterMatch, weeklyCareerTick } from './career';
 import { completeRound, cupRoundDue, initCup, currentTies, isFinal, playerTie, roundKey, simulateRound } from './cup';
 import { decayMorale, simulateMatch } from './match';
+import { carryOver } from './ledger';
 import { endOfSeason, startNewSeason } from './season';
 import { applyAITraining, applyTraining } from './training';
 import { applyDeadlineDayScramble, generateSeasonFreeAgents } from './transfers';
@@ -197,6 +198,7 @@ export const finishSeason = (G: GameState): void => {
   const playerCash = (result.financialAwards ?? [])
     .filter(fa => fa.team.id === G.playerTeamId && fa.type !== 'solidarityPaid')
     .reduce((sum, fa) => sum + fa.amount, 0);
+  if (playerCash > 0) carryOver(G, 'prizes', playerCash);
 
   G.seasonRecapData = {
     season: G.season,

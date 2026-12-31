@@ -9,10 +9,25 @@
 import type { ChangelogEntry } from '../types';
 
 /** Current game version string displayed in the footer and settings. */
-export const GAME_VERSION = "1.0";
+export const GAME_VERSION = "1.1";
 
 /** Full changelog, newest version first. */
 export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    version: "1.1",
+    date: "2026-12-31",
+    title: "The Books Balance",
+    changes: [
+      "League prize money by final position, higher in higher divisions. It replaces the old hidden season-end payout and shows in your accounts",
+      "Faster recovery: 8 stamina back in the week after playing, 20 for a match sat out, and 40 for each further match in a row rested",
+      "Sponsor deals pay more: $1,250, $2,000 and $3,750 a season",
+      "Veterans cost less: wages drop after 30, and age now takes one decline roll a season instead of two",
+      "Division 3 and 4 clubs earn a little more at the gate and from TV",
+      "Cleaner club badges, without the pale vertical stripe",
+      "Out of work: the dashboard shows only your job offers until you pick a club",
+      "Season accounts list facility and scouting spending, and open each season with prize and sponsor money already paid",
+    ],
+  },
   {
     version: "1.0",
     date: "2026-12-31",

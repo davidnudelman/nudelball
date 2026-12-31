@@ -64,6 +64,7 @@ import {
   TACTIC_COUNTER,
   POSITIONAL_POWER_WEIGHT,
   TEAM_TALKS,
+  PLAYED_RECOVERY, REST_RECOVERY, REST_STREAK_MULT,
 } from '../config';
 import { getOopPenalty, playerOvr, rand, clamp, pick } from './player';
 import { decayAttribute, trainAttribute } from './attributes';
@@ -550,6 +551,20 @@ export const applyCardSuspensions = (team: Team, events: MatchEvent[]): void => 
  * @param team - The team to process (mutated in-place).
  * @returns Array of new injuries that occurred.
  */
+/**
+ * Rest a player who sat a match out: count the match on his bench
+ * streak and give him his stamina back. From the second match in a row
+ * on the sidelines the recovery is multiplied by `REST_STREAK_MULT`, so
+ * a proper break refills a tired player quickly.
+ *
+ * @param p - The player who did not play
+ */
+export const restPlayer = (p: Player): void => {
+  p.benchStreak = (p.benchStreak || 0) + 1;
+  const gain = REST_RECOVERY * (p.benchStreak >= 2 ? REST_STREAK_MULT : 1);
+  p.stamina = Math.min(100, p.stamina + gain);
+};
+
 export const applyStaminaChanges = (team: Team, staminaMult = 1.0): MatchInjury[] => {
   const div = team.div || 1;
   const injuries: MatchInjury[] = [];
@@ -560,14 +575,14 @@ export const applyStaminaChanges = (team: Team, staminaMult = 1.0): MatchInjury[
       p.injuredFor--;
       if (p.injuredFor <= 0) p.injuredFor = 0;
       /* Injured players still recover stamina but NO skill growth */
-      if (!p.selected) p.stamina = Math.min(100, p.stamina + 12);
+      if (!p.selected) restPlayer(p);
       continue;
     }
 
     if (p.selected) {
       p.matchesPlayed = (p.matchesPlayed || 0) + 1;
       const drain = Math.round(rand(8, 15) * staminaMult);
-      p.stamina = Math.max(10, p.stamina - drain);
+      p.stamina = Math.min(100, Math.max(10, p.stamina - drain) + PLAYED_RECOVERY);
       p.benchStreak = 0;
 
       /* Skill degradation when exhausted (25% chance) */
@@ -592,8 +607,7 @@ export const applyStaminaChanges = (team: Team, staminaMult = 1.0): MatchInjury[
       }
     } else {
       /* Bench: recover stamina */
-      p.stamina = Math.min(100, p.stamina + 12);
-      p.benchStreak = (p.benchStreak || 0) + 1;
+      restPlayer(p);
 
       /* Skill growth from rest (reduced rates) */
       if (p.benchStreak >= 2 && Math.random() < 0.30) {
@@ -988,12 +1002,12 @@ export const applyPostMatchFitness = (side: SimSide): MatchInjury[] => {
     if (!sp) {
       /* Rested: recover, and count down any existing injury. */
       if (p.injuredFor > 0) p.injuredFor = Math.max(0, p.injuredFor - 1);
-      p.stamina = Math.min(100, p.stamina + 12);
-      p.benchStreak = (p.benchStreak || 0) + 1;
+      restPlayer(p);
       continue;
     }
     p.matchesPlayed = (p.matchesPlayed || 0) + 1;
-    p.stamina = staminaAfter(sp);
+    /* What the match took out of him, less a week of normal recovery. */
+    p.stamina = Math.min(100, staminaAfter(sp) + PLAYED_RECOVERY);
     p.benchStreak = 0;
     /* Playing exhausted wears a player down. */
     if (p.stamina < 45 && Math.random() < 0.2) decayAttribute(p, true);
