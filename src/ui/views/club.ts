@@ -106,6 +106,7 @@ function accountsCard(G: GameState, settings: Settings): string {
       + line(t(settings, 'accSales'), ledger.transfersIn)
       + line(t(settings, 'accWages'), ledger.wages, true)
       + line(t(settings, 'accBuys'), ledger.transfersOut, true)
+      + line(t(settings, 'accFacilities'), ledger.facilities ?? 0, true)
       + '<div class="acc-row total"><span>' + t(settings, 'accBalance') + '</span><b class="' + (balance < 0 ? 'neg' : 'pos') + '">' + cash(balance) + '</b></div>'
       + '<div class="acc-note">' + t(settings, 'accWageNote', { wages: cash(wageBill(pt)) }) + '</div>';
   }

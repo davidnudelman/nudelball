@@ -2,6 +2,18 @@
 
 All notable changes to Park the Bus will be documented in this file.
 
+## [1.1.0] - 2026-12-31
+
+The Books Balance. An economy and fitness pass.
+
+### Changed
+- **League prize money** by final position replaces the old season-end payout. Champions get $7,000 / $5,000 / $3,500 / $2,500 in Divisions 1 to 4, sliding to a quarter of that for the bottom club. The old payout paid most in Division 4, was sized for a shorter season and never appeared in the accounts
+- **Stamina recovery**: 8 points back in the week after playing, 20 for a match sat out, 40 for each further match in a row rested (was a flat 12 for resting and nothing after playing)
+- **Sponsors** pay $1,250, $2,000 and $3,750 a season (were $500, $1,000 and $2,000)
+- **Wages by age**: 15% less at 31 to 32, 30% less at 33 to 34, 45% less from 35
+- **Ageing**: one decline roll a season instead of two stacked rolls
+- **Season accounts** list facility and scouting spending, and open each season with the prize, sponsor and stadium money paid between seasons
+
 ## [1.0.0] - 2026-12-31
 
 The Revamp. Old saves are not compatible: start a new career.

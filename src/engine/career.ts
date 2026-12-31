@@ -761,7 +761,9 @@ const ordinal = (n: number): string => {
  * @param G - Game state
  */
 export const startCareerSeason = (G: GameState): void => {
-  G.ledger = emptyLedger();
+  /* Open the new accounts with whatever was paid between seasons. */
+  G.ledger = { ...emptyLedger(), ...(G.ledgerCarry ?? {}) };
+  G.ledgerCarry = undefined;
   for (const item of G.inbox ?? []) if (item.choices) item.done = true;
   if (!G.sacked) setSeasonObjective(G, true);
 };

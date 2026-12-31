@@ -7,6 +7,7 @@
  * and player modules to perform the full season transition.
  */
 
+import { carryOver } from './ledger';
 import type {
   FinancialAward,
   GameState,
@@ -40,6 +41,8 @@ import {
   MORALE_MIN,
   RIVAL_PAIRS,
   STADIUM_INCOME_BONUS,
+  LEAGUE_PRIZE_TOP,
+  LEAGUE_PRIZE_FLOOR,
   YOUTH_ACADEMY_SKILL_BONUS,
   ROLES_BY_POSITION,
 } from '../config';
@@ -49,7 +52,6 @@ import { adjustSkill } from './attributes';
 import { emptyStats, generateFixtures, getSortedDiv } from './league';
 import { logoSignature, randomTeamLogo } from '../assets/logos';
 import {
-  awardSeasonIncome,
   generateSeasonFreeAgents,
   initBudgets,
   aiDoTransfers,
@@ -255,6 +257,10 @@ export const endOfSeason = (G: GameState): {
   updateSeasonRecords(G);
 
   const changes: SeasonAward[] = [];
+
+  /* ---- League prize money, from the final tables BEFORE teams move ---- */
+  const leaguePrizes = [1, 2, 3, 4].flatMap((d) =>
+    getSortedDiv(G, d).map((team, idx, table) => ({ team, amount: leaguePrize(d, idx + 1, table.length) })));
 
   /* ---- Award trophies/medals BEFORE moving teams ---- */
   for (let d = 1; d <= 2; d++) {
@@ -473,6 +479,12 @@ export const endOfSeason = (G: GameState): {
   /* ---- Financial Awards ---- */
   const financialAwards: FinancialAward[] = [];
 
+  /* League prize by final position: every club, every division */
+  for (const prize of leaguePrizes) {
+    G.budgets[prize.team.id] = (G.budgets[prize.team.id] || 0) + prize.amount;
+    financialAwards.push({ team: prize.team, type: 'leaguePrize', amount: prize.amount });
+  }
+
   /* Prize money: Div 1 Champion & Runner-up */
   const champAward = changes.find(a => a.award === 'gold_trophy');
   const runnerAward = changes.find(a => a.award === 'silver_trophy');
@@ -564,7 +576,6 @@ export const endOfSeason = (G: GameState): {
 
   /* ---- Financial setup for next season ---- */
   initBudgets(G);
-  awardSeasonIncome(G);
   generateSeasonFreeAgents(G);
   G.transferLog = [];
   aiDoTransfers(G);
@@ -653,17 +664,9 @@ export const startNewSeason = (G: GameState): void => {
         continue;
       }
 
-      /* Apply age-based development curve (NEW) */
+      /* Growth for the young, decline for the old: one roll per season
+         from the development curve. */
       applyDevelopmentCurve(p);
-
-      /* Legacy skill decline (kept for backward compatibility with existing balance) */
-      if (p.age >= 36 && Math.random() < 0.60) {
-        adjustSkill(p, -2);
-      } else if (p.age >= 33 && Math.random() < 0.40) {
-        adjustSkill(p, Math.random() < 0.5 ? -2 : -1);
-      } else if (p.age >= 30 && Math.random() < 0.20) {
-        adjustSkill(p, -1);
-      }
     }
   }
 
@@ -819,6 +822,28 @@ export const applySponsorshipIncome = (G: GameState): void => {
   }
 
   G.budgets[G.playerTeamId] = (G.budgets[G.playerTeamId] || 0) + G.sponsorship.incomePerSeason;
+  carryOver(G, 'sponsors', G.sponsorship.incomePerSeason);
+};
+
+// ---------------------------------------------------------------------------
+// League prize money
+// ---------------------------------------------------------------------------
+
+/**
+ * Prize for a final league position.
+ *
+ * The champions get the division's top prize; it falls in even steps to
+ * `LEAGUE_PRIZE_FLOOR` of that for the bottom club.
+ *
+ * @param div      - Division (1..4)
+ * @param position - Final position, 1 = champions
+ * @param clubs    - Number of clubs in the division
+ * @returns Prize in dollars, rounded to the nearest 50
+ */
+export const leaguePrize = (div: number, position: number, clubs: number): number => {
+  const top = LEAGUE_PRIZE_TOP[div] ?? LEAGUE_PRIZE_TOP[4];
+  const slide = clubs > 1 ? (position - 1) / (clubs - 1) : 0;
+  return Math.round((top * (1 - (1 - LEAGUE_PRIZE_FLOOR) * slide)) / 50) * 50;
 };
 
 // ---------------------------------------------------------------------------
@@ -833,6 +858,7 @@ export const applyFacilityIncome = (G: GameState): void => {
   const stadiumLevel = G.facilities?.stadium ?? 0;
   if (stadiumLevel > 0) {
     G.budgets[G.playerTeamId] = (G.budgets[G.playerTeamId] || 0) + (stadiumLevel * STADIUM_INCOME_BONUS);
+    carryOver(G, 'gate', stadiumLevel * STADIUM_INCOME_BONUS);
   }
 };
 
