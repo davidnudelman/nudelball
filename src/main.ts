@@ -25,6 +25,11 @@
 // ===========================================================================
 
 import './styles/main.css';
+import './styles/revamp.css';
+import { applyArt } from './ui/art';
+
+/* Optional artwork from src/art/ (none is required). */
+applyArt();
 
 // ===========================================================================
 // 2. TYPE IMPORTS
@@ -65,7 +70,8 @@ import {
 // ===========================================================================
 
 import {
-  simulateMatch,
+  startMatch,
+  finalizeMatch,
   autoSelectAI,
   teamStrength as engineTeamStrength,
   applyStaminaChanges,
@@ -146,8 +152,14 @@ import { renderHistory } from './ui/views/history';
 import { renderTrophyRoom } from './ui/views/trophy-room';
 import { renderTeamProfile, openTeamProfile } from './ui/views/team-profile';
 import { renderPlayerProfile, showPlayerProfile } from './ui/views/player-profile';
-import { runAnimatedMatch } from './engine/match-animation';
-import type { RivalResult } from './ui/views/match-view';
+import { runLiveMatch } from './ui/views/live-match';
+import type { OtherResult } from './ui/views/live-match';
+import { beginCareer, beginSeason, closeCupRound, completeLeagueWeek, playOtherFixtures, playerFixture } from './engine/week';
+import { cupRoundDue, finalizeTie, isFinal, playerTie, roundKey, simulateRound, startTie } from './engine/cup';
+import { resolveInbox, settleMatchDay, takeJob } from './engine/career';
+import { aiAskingPrice } from './engine/transfers';
+import { renderOffice } from './ui/views/office';
+import { clearBoard, renderTactics } from './ui/views/tactics-board';
 
 // ===========================================================================
 // 7. AUDIO
@@ -276,6 +288,7 @@ function hydrateIcons(root: HTMLElement | Document = document): void {
 /** Render the dashboard and sync top bar + play button. */
 function wrappedRenderDashboard(): void {
   renderDashboard(G, settings, teamLabelWithTrophies);
+  renderOffice(G, settings);
   updateTopBar(G, settings);
   updatePlayBtn();
 }
@@ -290,6 +303,7 @@ function wrappedRenderSquad(): void {
     onFormationChange: 'onFormationChange',
     saveGame: 'saveGame',
   }, DAD_JOKES);
+  renderTactics(G, settings, saveGame);
   updatePlayBtn();
 }
 
@@ -382,6 +396,12 @@ async function playMatch(): Promise<void> {
   /* Don't start a new match while animation is running */
   if (G.matchInProgress) return;
 
+  /* --- A sacked manager has to pick a new club first --- */
+  if (G.sacked) {
+    showView('dashboard');
+    return;
+  }
+
   /* --- Season recap gate: must dismiss recap before proceeding --- */
   if (G.seasonRecapData) {
     showView('dashboard');
@@ -390,7 +410,7 @@ async function playMatch(): Promise<void> {
 
   /* --- Season-end advancement --- */
   if (G.week > SEASON_WEEKS) {
-    startNewSeason(G);
+    beginSeason(G);
     saveGame();
     updateTopBar(G, settings);
     refreshAll();
@@ -417,14 +437,6 @@ async function playMatch(): Promise<void> {
     /* Don't close yet — transfer window stays open until TRANSFER_DEADLINE_WEEK */
   }
 
-  /* --- Transfer deadline day: trigger deadline scramble on the deadline week --- */
-  if (G.week === TRANSFER_DEADLINE_WEEK && G.transferWindow) {
-    applyDeadlineDayScramble(G);
-    G.transferWindow = false; /* Close window after deadline week */
-  } else if (G.week > TRANSFER_DEADLINE_WEEK) {
-    G.transferWindow = false;
-  }
-
   /* Apply squad rules auto-rotation if enabled */
   applySquadRules(G);
 
@@ -445,18 +457,20 @@ async function playMatch(): Promise<void> {
     if (!proceed) return;
   }
 
+  /* A cup round comes before the next league match when one is due. */
+  const tie = cupRoundDue(G) ? playerTie(G) : null;
+  const kickOff = (): void => (tie ? playCupTie(tie) : proceedWithMatch());
+
   if (settings.autoTeamTalk) {
     const allIds = Object.keys(TEAM_TALKS) as TeamTalkId[];
     const randomTalkId = allIds[Math.floor(Math.random() * allIds.length)];
     G.activeTeamTalk = randomTalkId;
-    proceedWithMatch();
+    kickOff();
     return;
   }
 
   /* Show team talk selection before proceeding with the match */
-  showTeamTalkSelection(() => {
-    proceedWithMatch();
-  });
+  showTeamTalkSelection(kickOff);
 }
 
 /**
@@ -507,206 +521,136 @@ function showTeamTalkSelection(onSelect: () => void): void {
 }
 
 /**
- * Proceed with match simulation after team talk has been selected.
- * This is the second half of the original playMatch() flow.
+ * Build the live-scores ticker entries from fixtures or ties that have
+ * already been simulated.
+ */
+function tickerFrom(results: Array<{ home: number; away: number; events?: import('./types').MatchEvent[] }>): OtherResult[] {
+  return results
+    .filter(r => G.teams[r.home] && G.teams[r.away])
+    .map(r => ({
+      home: G.teams[r.home],
+      away: G.teams[r.away],
+      goals: (r.events ?? [])
+        .filter(ev => ev.type === 'goal')
+        .map(ev => ({ minute: ev.minute, home: ev.teamId === r.home })),
+    }));
+}
+
+/** Back to the office after a match: save, refresh, show the hub. */
+function returnToOffice(): void {
+  G.matchInProgress = false;
+  saveGame();
+  updateTopBar(G, settings);
+  showView('dashboard');
+  refreshAll();
+}
+
+/**
+ * Play the manager's cup tie live. The rest of the round is simulated
+ * first so the result of the draw is known at the final whistle.
+ */
+function playCupTie(tie: import('./types').CupTie): void {
+  const diffMult = getDifficultyMultipliers(settings);
+  const round = G.cup!.nextRound;
+  simulateRound(G, diffMult.aiStrengthMult, tie);
+  const sim = startTie(tie, G, diffMult.aiStrengthMult);
+  const home = tie.home === G.playerTeamId;
+
+  G.matchInProgress = true;
+  showView('match');
+  runLiveMatch({
+    sim, G, settings,
+    title: `${t(settings, 'cupName')} · ${t(settings, roundKey(round))}`,
+    others: [],
+    onFullTime: (done) => {
+      finalizeTie(done, tie, G);
+      /* The final is on neutral ground: both clubs share the gate. */
+      settleMatchDay(G, home || isFinal(round), true, isFinal(round) ? 0.5 : 1);
+      closeCupRound(G, tie);
+    },
+    onContinue: returnToOffice,
+  });
+}
+
+/**
+ * Play the week's league round: everyone else instantly, the manager's
+ * match live, then the rest of the week (money, training, calendar).
  */
 function proceedWithMatch(): void {
-  /* Auto-select AI teams before simulation */
-  for (const tm of G.teams) {
-    if (tm.id !== G.playerTeamId) {
-      autoSelectAI(tm, G.playerTeamId!);
-    }
-  }
-
-  /* Difficulty multiplier for AI strength */
   const diffMult = getDifficultyMultipliers(settings);
+  const mine = playerFixture(G);
 
-  /* Simulate all league fixtures for the current round across all divisions */
-  const roundIdx = G.week - 1;
-  let playerFixture: import('./types').Fixture | null = null;
-  let playerTimeline: import('./types').MatchTimeline | null = null;
-  let playerFixtureDiv = 0;
+  playOtherFixtures(G, diffMult.aiStrengthMult, mine?.fixture ?? null);
 
-  for (let d = 1; d <= 4; d++) {
-    if (!G.fixtures[d] || !G.fixtures[d][roundIdx]) continue;
-    for (const f of G.fixtures[d][roundIdx]) {
-      if (f.homeGoals !== null) continue; /* Already played */
-
-      /* Identify the player's fixture — simulate it but animate later */
-      if (f.home === G.playerTeamId || f.away === G.playerTeamId) {
-        playerFixture = f;
-        playerFixtureDiv = d;
-      }
-
-      const timeline = simulateMatch(f, G, {
-        difficulty: diffMult.aiStrengthMult,
-      });
-      if (f === playerFixture) playerTimeline = timeline;
-    }
-  }
-
-  /* Apply stadium home-game income if player is the home team */
-  if (playerFixture && playerFixture.home === G.playerTeamId) {
-    const stadiumLevel = G.facilities?.stadium ?? 0;
-    if (stadiumLevel > 0) {
-      const homeIncome = stadiumLevel * STADIUM_HOME_GAME_BONUS;
-      G.budgets[G.playerTeamId!] = (G.budgets[G.playerTeamId!] || 0) + homeIncome;
-    }
-  }
-
-  /* Apply weekly training for the player's squad */
-  applyTraining(G, diffMult.trainingMult);
-
-  /* Apply simplified training for AI teams */
-  applyAITraining(G);
-
-  /* Decay morale toward 0 for all teams (#4) */
-  for (const tm of G.teams) {
-    if (tm.div >= 1 && tm.div <= 4) decayMorale(tm);
-  }
-
-  /* If we have a player fixture, animate it before advancing the week */
-  if (playerFixture) {
-    /* Build rival results from same-division fixtures */
-    const rivalResults: RivalResult[] = [];
-    if (G.fixtures[playerFixtureDiv] && G.fixtures[playerFixtureDiv][roundIdx]) {
-      for (const rf of G.fixtures[playerFixtureDiv][roundIdx]) {
-        if (rf === playerFixture) continue;
-        if (rf.homeGoals === null) continue;
-        const ht = G.teams[rf.home];
-        const at = G.teams[rf.away];
-        if (!ht || !at) continue;
-
-        /* Build goal events from the fixture events for the live ticker */
-        const goalEvents = rf.events
-          .filter(ev => ev.type === 'goal')
-          .map(ev => ({ min: ev.minute, teamId: ev.teamId }));
-
-        rivalResults.push({
-          home: ht.name,
-          away: at.name,
-          homeC1: ht.c1,
-          homeC2: ht.c2,
-          awayC1: at.c1,
-          awayC2: at.c2,
-          homeCountry: ht.country,
-          awayCountry: at.country,
-          finalH: rf.homeGoals!,
-          finalA: rf.awayGoals!,
-          goalEvents,
-          homeId: ht.id,
-          awayId: at.id,
-        });
-      }
-    }
-
-    /* Show the match view and run the animated simulation */
-    showView('match');
-
-    runAnimatedMatch(playerFixture, G, settings, {
-      rivalResults,
-      timeline: playerTimeline ?? undefined,
-      onComplete: () => {
-        /* Advance week counter BEFORE rendering so UI shows correct state */
-        G.week++;
-
-        /* Close the transfer window after deadline week */
-        if (G.week > TRANSFER_DEADLINE_WEEK) {
-          G.transferWindow = false;
-        }
-
-        /* Check if the season is now over */
-        if (G.week > SEASON_WEEKS) {
-          const result = endOfSeason(G);
-
-          /* Store recap data as a persistent gate — dashboard will render it inline */
-          let playerCash = 0;
-          if (result.financialAwards) {
-            for (const fa of result.financialAwards) {
-              if (fa.team.id === G.playerTeamId && fa.type !== 'solidarityPaid') {
-                playerCash += fa.amount;
-              }
-            }
-          }
-          G.seasonRecapData = {
-            season: G.season,
-            moves: result.moves.map(m => ({
-              teamId: m.team.id,
-              type: m.type,
-              from: m.from,
-              to: m.to,
-            })),
-            financialAwards: result.financialAwards.map(fa => ({
-              teamId: fa.team.id,
-              type: fa.type,
-              amount: fa.amount,
-            })),
-            playerTotalCash: playerCash,
-          };
-
-          saveGame();
-          updateTopBar(G, settings);
-          showView('dashboard');
-          refreshAll();
-        } else {
-          /* Auto-save, navigate to dashboard, and refresh UI */
-          saveGame();
-          showView('dashboard');
-          refreshAll();
-        }
-      },
-    });
+  if (!mine) {
+    /* No fixture this week (should not happen): just move the calendar on. */
+    completeLeagueWeek(G, null, diffMult.aiStrengthMult, diffMult.trainingMult);
+    returnToOffice();
     return;
   }
 
-  /* No player fixture this week (shouldn't normally happen) — advance instantly */
-  G.week++;
+  const { fixture, div } = mine;
+  const sim = startMatch(fixture, G, { difficulty: diffMult.aiStrengthMult });
+  const others = tickerFrom((G.fixtures[div]?.[G.week - 1] ?? []).filter(f => f !== fixture && f.homeGoals !== null));
 
-  /* Close the transfer window after deadline week */
-  if (G.week > TRANSFER_DEADLINE_WEEK) {
-    G.transferWindow = false;
-  }
-
-  /* Check if the season is now over */
-  if (G.week > SEASON_WEEKS) {
-    const result = endOfSeason(G);
-
-    /* Store recap data as a persistent gate */
-    let playerCash = 0;
-    if (result.financialAwards) {
-      for (const fa of result.financialAwards) {
-        if (fa.team.id === G.playerTeamId && fa.type !== 'solidarityPaid') {
-          playerCash += fa.amount;
-        }
-      }
-    }
-    G.seasonRecapData = {
-      season: G.season,
-      moves: result.moves.map(m => ({
-        teamId: m.team.id,
-        type: m.type,
-        from: m.from,
-        to: m.to,
-      })),
-      financialAwards: result.financialAwards.map(fa => ({
-        teamId: fa.team.id,
-        type: fa.type,
-        amount: fa.amount,
-      })),
-      playerTotalCash: playerCash,
-    };
-
-    saveGame();
-    updateTopBar(G, settings);
-    showView('dashboard');
-    refreshAll();
-  } else {
-    /* Auto-save and refresh UI */
-    saveGame();
-    refreshAll();
-    showView('dashboard');
-  }
+  G.matchInProgress = true;
+  showView('match');
+  runLiveMatch({
+    sim, G, settings,
+    title: `${t(settings, 'division')} ${div} · ${t(settings, 'week')} ${G.week}`,
+    others,
+    onFullTime: (done) => {
+      finalizeMatch(done, fixture, G, true);
+      completeLeagueWeek(G, fixture, diffMult.aiStrengthMult, diffMult.trainingMult);
+    },
+    onContinue: returnToOffice,
+  });
 }
+
+// ===========================================================================
+// 1.0: INBOX AND JOBS
+// ===========================================================================
+
+/** Put a function on `window` for inline handlers in generated markup. */
+const expose = (name: string, fn: unknown): void => {
+  (window as unknown as Record<string, unknown>)[name] = fn;
+};
+
+/** Answer an inbox item and show what came of it. */
+function inboxChoose(id: number, choice: number): void {
+  const outcome = resolveInbox(G, id, choice);
+  SFX.click();
+  if (outcome) showToast(outcome, 'info', 2800);
+  saveGame();
+  updateTopBar(G, settings);
+  refreshAll();
+}
+
+/** Take one of the jobs on offer after the sack. */
+function takeJobOffer(teamId: number): void {
+  if (!takeJob(G, teamId)) return;
+  SFX.cheer();
+  G.tableDivTab = G.teams[teamId].div;
+  G.calDivTab = G.teams[teamId].div;
+  showToast(t(settings, 'hubNewJob', { team: G.teams[teamId].name }), 'success', 2800);
+  saveGame();
+  updateTopBar(G, settings);
+  refreshAll();
+}
+
+/** Put a player on, or take him off, the transfer list. */
+function toggleListed(idx: number): void {
+  const player = G.teams[G.playerTeamId!]?.players[idx];
+  if (!player) return;
+  player.listed = !player.listed;
+  showToast(t(settings, player.listed ? 'listedOn' : 'listedOff', { name: player.name }), 'info');
+  saveGame();
+  wrappedRenderPlayerProfile();
+}
+
+expose('inboxChoose', inboxChoose);
+expose('takeJobOffer', takeJobOffer);
+expose('toggleListed', toggleListed);
 
 // ===========================================================================
 // SEASON-END: START NEW SEASON
@@ -725,7 +669,7 @@ function startNewSeasonAction(): void {
   const overlay = document.getElementById('season-overlay');
   if (overlay) overlay.style.display = 'none';
 
-  startNewSeason(G);
+  beginSeason(G);
   saveGame();
   updateTopBar(G, settings);
   refreshAll();
@@ -987,6 +931,8 @@ function onFormationChange(): void {
   if (!sel) return;
 
   G.selectedFormationIdx = parseInt(sel.value, 10);
+  /* Hand-drawn areas belong to the old shape. */
+  clearBoard(G);
   saveGame();
   wrappedRenderSquad();
   updatePlayBtn();
@@ -1207,8 +1153,7 @@ function globalBuyAIPlayer(sellerTeamId: number, playerIdx: number): void {
 
   /* AI premium price: 1.5x base market value */
   const player = seller.players[playerIdx];
-  const baseValue = Math.round(player.skill * player.skill * 50 / 100) * 100;
-  const price = Math.round(baseValue * 1.5 / 100) * 100;
+  const price = aiAskingPrice(player);
 
   const success = engineBuyFromTeam(G, G.playerTeamId, sellerTeamId, playerIdx, price);
   if (success) {
@@ -1732,6 +1677,8 @@ const welcomeCallbacks = {
     assignRivals(G);
     /* Generate initial youth prospects for season 1 */
     generateYouthProspects(G);
+    /* 1.0: the cup draw, the board's target, accounts and inbox */
+    beginCareer(G);
   },
   saveGame,
   enterGame: () => {

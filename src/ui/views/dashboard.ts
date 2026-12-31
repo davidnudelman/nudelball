@@ -6,7 +6,7 @@
  */
 
 import type { GameState, Settings, Team, Fixture, SeasonRecapData } from '../../types';
-import { SEASON_WEEKS, FORMATIONS, MORALE_MAX, SCOUT_COSTS } from '../../config';
+import { SEASON_WEEKS, FORMATIONS, MORALE_MAX, SCOUT_COSTS, PROMOTION_SPOTS, RELEGATION_SPOTS } from '../../config';
 import { teamLabel, plateColors, teamLogo } from '../../utils/helpers';
 import { icon } from '../../assets/icons';
 import { t } from '../../data/i18n';
@@ -81,7 +81,8 @@ export function buildTableHTML(
 
   divTeams.forEach((tm, i) => {
     const pos = i + 1;
-    const cls = (pos <= 2 ? 'promote' : '') + (pos >= divTeams.length - 1 ? ' relegate' : '');
+    const cls = (div > 1 && pos <= PROMOTION_SPOTS ? 'promote' : div === 1 && pos === 1 ? 'promote' : '') +
+      (pos > divTeams.length - RELEGATION_SPOTS ? ' relegate' : '');
     const pr = tm.id === G.playerTeamId ? 'player-row' : '';
     const st = tm.seasonStats;
     const gd = st.gf - st.ga;
@@ -152,12 +153,14 @@ export function renderDashboard(
       let h = '<div class="trophy-shelf">';
       for (const tr of pt.trophies) {
         const tCls =
+          tr.type === 'cup' ? 'trophy trophy-gold trophy-cup' :
           tr.type === 'gold_trophy' ? 'trophy trophy-gold' :
           tr.type === 'silver_trophy' ? 'trophy trophy-silver' :
           tr.type === 'gold_medal' ? 'trophy trophy-gold-medal' :
           'trophy trophy-silver-medal';
-        const tIcon = tr.type.includes('trophy') ? icon('trophy', 28) : icon('medal', 28);
+        const tIcon = tr.type.includes('trophy') || tr.type === 'cup' ? icon('trophy', 28) : icon('medal', 28);
         const tTitle =
+          tr.type === 'cup' ? `${t(settings, 'cupWinner')} ${t(settings, 'season')} ${tr.season}` :
           tr.type === 'gold_trophy' ? `${t(settings, 'div1Champion')} ${t(settings, 'season')} ${tr.season}` :
           tr.type === 'silver_trophy' ? `${t(settings, 'div1RunnerUp')} ${t(settings, 'season')} ${tr.season}` :
           tr.type === 'gold_medal' ? `${t(settings, 'div2Champion')} ${t(settings, 'season')} ${tr.season}` :
@@ -420,6 +423,18 @@ function renderSeasonRecap(
   h += `<h2 style="font-family:'Oswald';color:var(--accent);margin:0 0 8px">${t(settings, 'seasonComplete', { season: recap.season })}</h2>`;
   h += `<div style="font-size:.88rem;color:var(--text-dim)">Review the season results before starting Season ${recap.season + 1}</div>`;
   h += `</div>`;
+
+  /* ---- The board's verdict and the cup (1.0) ---- */
+  if (recap.verdict) {
+    const v = recap.verdict;
+    h += `<div class="card recap-verdict ${v.met ? 'met' : 'missed'}">`;
+    h += `<div class="recap-verdict-title">${icon('shield', 18)} ${t(settings, v.met ? 'recapMet' : 'recapMissed')}</div>`;
+    h += `<div class="recap-verdict-line">${t(settings, 'recapFinish', { pos: v.position, div: v.div })} · ${t(settings, 'hubTarget')}: ${t(settings, 'objective_' + v.objective)}</div>`;
+    h += `</div>`;
+  }
+  if (recap.cupChampion) {
+    h += `<div class="cup-winner">${icon('trophy', 18)} ${t(settings, 'hubCupWinner', { team: recap.cupChampion })}</div>`;
+  }
 
   /* ---- Top Goal Scorer ---- */
   const allScorers = Object.values(G.topScorers).sort((a, b) => b.goals - a.goals);

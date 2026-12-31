@@ -1,4 +1,5 @@
 import type { TeamLogo, TeamLogoMotif, TeamLogoShape } from '../types';
+import { cityMarkUrl } from './city-marks';
 
 const SHAPES: TeamLogoShape[] = ['shield', 'circle', 'hex', 'diamond', 'pennant', 'octagon', 'badge', 'banner'];
 const MOTIFS: TeamLogoMotif[] = ['paw', 'ball', 'wings', 'horns', 'stripe', 'star', 'claw', 'crown', 'helmet', 'bolt'];
@@ -132,9 +133,24 @@ function motifSvg(motif: TeamLogoMotif, variant: number): string {
   return `<g transform="rotate(${turn} 16 16) translate(0 ${shiftY}) scale(${scale})">${motifCore}${ring}</g>`;
 }
 
-export function teamLogoSvg(logo: TeamLogo, c1: string, c2: string): string {
+/**
+ * Draw a club badge: a coloured shape carrying a white mark.
+ *
+ * When the club's city has its own mark (see `city-marks.ts`) that mark
+ * is used, so a club's badge always says where it is from. Otherwise the
+ * procedural motif stored on the logo is drawn.
+ *
+ * @param logo - Shape, motif and variant
+ * @param c1   - Primary club colour (badge fill)
+ * @param c2   - Secondary club colour (shading and accent)
+ * @param city - Club name, which is its city
+ */
+export function teamLogoSvg(logo: TeamLogo, c1: string, c2: string, city?: string): string {
   const bgPath = shapePath(logo.shape);
-  const motif = motifSvg(logo.motif, logo.variant);
+  const markUrl = cityMarkUrl(city);
+  const motif = markUrl
+    ? `<image href="${markUrl}" x="5.5" y="5.5" width="21" height="21" preserveAspectRatio="xMidYMid meet"/>`
+    : motifSvg(logo.motif, logo.variant);
   const shadeOpacity = (0.2 + ((logo.variant % 6) * 0.08)).toFixed(2);
   const slashX = 6 + ((logo.variant % 5) * 4);
   const slashWidth = 4 + ((logo.variant % 4) * 1.2);

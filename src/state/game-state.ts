@@ -43,6 +43,8 @@ import {
   FORMATIONS,
   SQUAD_COMP,
   STARTING_BUDGET,
+  LEAGUE_TEAMS,
+  TEAMS_PER_DIV,
   TEAMS_DATA,
   WAITING_TEAMS_DATA,
 } from '../config';
@@ -410,12 +412,12 @@ export const initNewGame = (): void => {
    * team so the picker can show division groupings.
    */
   shuffle(allTeams);
-  const selected = allTeams.slice(0, 32);
-  const unselected = allTeams.slice(32);
+  const selected = allTeams.slice(0, LEAGUE_TEAMS);
+  const unselected = allTeams.slice(LEAGUE_TEAMS);
 
   /* Assign divisions: first 8 → div 1, next 8 → div 2, etc. */
   for (let i = 0; i < selected.length; i++) {
-    selected[i].div = Math.floor(i / 8) + 1;
+    selected[i].div = Math.floor(i / TEAMS_PER_DIV) + 1;
   }
 
   /* Regenerate each selected team's squad with correct division skill range */

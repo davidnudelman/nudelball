@@ -9,6 +9,7 @@
  * - Transfer log
  */
 
+import { aiAskingPrice, playerMarketValue, playerSellValue } from '../../engine/transfers';
 import type { GameState, Settings, Player, AIPlayerForSale } from '../../types';
 import { SQUAD_MAX, SQUAD_MIN, POS_CSS, SELL_VALUE_RATIO, SCOUT_COSTS } from '../../config';
 import { t } from '../../data/i18n';
@@ -19,27 +20,7 @@ import { icon } from '../../assets/icons';
    PRICE CALCULATION HELPERS
    ================================================================ */
 
-/**
- * Calculate a player's market value based on base skill.
- * Uses exponential scaling so top players cost significantly more.
- *
- * @param p - The player (needs at least a `skill` field)
- * @returns Market value rounded to nearest 100
- */
-export function playerMarketValue(p: { skill: number }): number {
-  const sk = p.skill || 1;
-  return Math.round(sk * sk * 50 / 100) * 100;
-}
-
-/**
- * Calculate a player's sell value (fraction of market value).
- *
- * @param p - The player
- * @returns Sell value rounded to nearest 100
- */
-export function playerSellValue(p: { skill: number }): number {
-  return Math.round(playerMarketValue(p) * SELL_VALUE_RATIO / 100) * 100;
-}
+export { playerMarketValue, playerSellValue };
 
 /* ================================================================
    NEW: AI TEAM PLAYERS — generate list of players other teams
@@ -60,21 +41,23 @@ export function getAIPlayersForSale(G: GameState): AIPlayerForSale[] {
   const result: AIPlayerForSale[] = [];
 
   for (const team of G.teams) {
-    if (team.id === G.playerTeamId) continue;
+    if (team.id === G.playerTeamId || team.div < 1) continue;
     /* AI team needs enough depth to sell (more than SQUAD_MIN) */
     if (team.players.length <= SQUAD_MIN) continue;
 
-    /* Offer the weakest player above minimum squad requirements */
+    /*
+     * Each club lists one squad player, never from its best eight, and
+     * the name changes with every window so the market stays fresh.
+     */
     const sorted = team.players
-      .map((p, idx) => ({ p, idx, value: p.skill }))
-      .sort((a, b) => a.value - b.value);
-
-    /* Pick the weakest player (with at least some skill) */
-    const candidate = sorted[0];
+      .map((p, idx) => ({ p, idx }))
+      .sort((a, b) => a.p.skill - b.p.skill);
+    const pool = sorted.slice(0, Math.max(1, sorted.length - 8));
+    const windowNo = G.season * 2 + (G.week > 10 ? 1 : 0);
+    const candidate = pool[(team.id * 7 + windowNo * 3) % pool.length];
     if (!candidate) continue;
 
-    /* AI teams charge a premium (1.5x market value) */
-    const price = Math.round(playerMarketValue(candidate.p) * 1.5 / 100) * 100;
+    const price = aiAskingPrice(candidate.p);
 
     result.push({
       playerIdx: candidate.idx,
@@ -110,7 +93,7 @@ function getLoanCandidates(G: GameState): Array<{ player: Player; teamId: number
     const count = Math.min(2, Math.floor(sorted.length * 0.3));
     for (let i = 0; i < count; i++) {
       const p = sorted[i];
-      const fee = Math.round(playerMarketValue(p) * 0.30 / 100) * 100;
+      const fee = Math.max(50, Math.round(playerMarketValue(p) * 0.30 / 50) * 50);
       results.push({ player: p, teamId: tm.id, teamName: tm.name, fee });
     }
   }

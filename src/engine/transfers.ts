@@ -7,6 +7,7 @@
  * `getAITeamPlayersForSale()` and `buyFromTeam()`.
  */
 
+import { book } from './ledger';
 import type {
   AIPlayerForSale, FreeAgent, GameState, LoanPlayer, NegotiationState,
   Player, Position, Team, TransferLogEntry,
@@ -28,27 +29,34 @@ import {
   SQUAD_MAX,
   SQUAD_MIN,
   STARTING_BUDGET,
+  STARTING_BUDGET_BY_DIV,
   DEADLINE_DAY_DISCOUNT,
   DEADLINE_DAY_EXTRA_AGENTS,
 } from '../config';
 import { clamp, genName, pick, rand } from './player';
+import { ensureAttrs } from './attributes';
 
 // ---------------------------------------------------------------------------
 // Market Value Calculations
 // ---------------------------------------------------------------------------
 
 /**
- * Calculate a player's market value based on their base skill.
+ * A player's market value.
  *
- * Uses an exponential formula so top-tier players cost significantly more
- * than average ones. The value is rounded to the nearest $100.
+ * Value rises with the cube of skill, so the step from good to great
+ * costs far more than the step from poor to average, and it follows
+ * age: clubs pay a premium for youth and little for veterans. The
+ * scale is tied to wages and gate receipts (a decent starter costs
+ * roughly three seasons of his wages).
  *
- * @param p - The player (or free agent with a `skill` property).
- * @returns Market value in dollars (rounded to nearest 100).
+ * @param p - The player or free agent
+ * @returns Market value in dollars (rounded to the nearest 50)
  */
-export const playerMarketValue = (p: { skill: number }): number => {
+export const playerMarketValue = (p: { skill: number; age?: number }): number => {
   const sk = p.skill || 1;
-  return Math.round((sk * sk * 50) / 100) * 100;
+  const age = p.age ?? 25;
+  const ageFactor = age <= 21 ? 1.25 : age <= 28 ? 1 : age <= 31 ? 0.8 : 0.55;
+  return Math.max(50, Math.round((sk * sk * sk * 0.11 * ageFactor) / 50) * 50);
 };
 
 /**
@@ -59,9 +67,18 @@ export const playerMarketValue = (p: { skill: number }): number => {
  * @param p - The player to price.
  * @returns Sell value in dollars.
  */
-export const playerSellValue = (p: { skill: number }): number => {
-  return Math.round((playerMarketValue(p) * SELL_VALUE_RATIO) / 100) * 100;
+export const playerSellValue = (p: { skill: number; age?: number }): number => {
+  return Math.max(50, Math.round((playerMarketValue(p) * SELL_VALUE_RATIO) / 50) * 50);
 };
+
+/**
+ * What an AI club asks for one of its players: market value plus a premium.
+ *
+ * @param p - The player
+ * @returns Asking price in dollars (rounded to the nearest 50)
+ */
+export const aiAskingPrice = (p: { skill: number; age?: number }): number =>
+  Math.round((playerMarketValue(p) * 1.3) / 50) * 50;
 
 // ---------------------------------------------------------------------------
 // Free Agent Generation
@@ -146,7 +163,7 @@ export const initBudgets = (G: GameState): void => {
   if (!G.budgets) G.budgets = {};
   for (const tm of G.teams) {
     if (G.budgets[tm.id] === undefined) {
-      G.budgets[tm.id] = STARTING_BUDGET;
+      G.budgets[tm.id] = STARTING_BUDGET_BY_DIV[tm.div] ?? STARTING_BUDGET;
     }
   }
 };
@@ -187,6 +204,8 @@ export const signPlayer = (G: GameState, faIdx: number): boolean => {
     name: fa.name,
     pos: fa.pos,
     skill: fa.skill,
+    attrs: fa.attrs ? { ...fa.attrs } : undefined,
+    role: fa.role,
     stamina: fa.stamina || 100,
     benchStreak: 0,
     assignedPos: null,
@@ -207,6 +226,7 @@ export const signPlayer = (G: GameState, faIdx: number): boolean => {
 
   const cost = isFreeSign ? 0 : fa.marketValue;
   G.budgets[pt.id] -= cost;
+  book(G, 'transfersOut', cost);
   if (isFreeSign) G.usedFreeSign = true;
 
   if (!G.transferLog) G.transferLog = [];
@@ -254,6 +274,8 @@ export const sellPlayer = (G: GameState, playerIdx: number): boolean => {
     name: p.name,
     pos: p.pos,
     skill: p.skill,
+    attrs: p.attrs ? { ...p.attrs } : undefined,
+    role: p.role,
     stamina: 100,
     benchStreak: 0,
     assignedPos: null,
@@ -271,6 +293,7 @@ export const sellPlayer = (G: GameState, playerIdx: number): boolean => {
   /* Remove from squad */
   pt.players.splice(playerIdx, 1);
   G.budgets[pt.id] = (G.budgets[pt.id] || 0) + sellVal;
+  book(G, 'transfersIn', sellVal);
 
   if (!G.transferLog) G.transferLog = [];
   G.transferLog.push({
@@ -327,6 +350,8 @@ export const aiDoTransfers = (G: GameState): void => {
         name: sold.name,
         pos: sold.pos,
         skill: sold.skill,
+        attrs: sold.attrs ? { ...sold.attrs } : undefined,
+        role: sold.role,
         stamina: 100,
         benchStreak: 0,
         assignedPos: null,
@@ -384,6 +409,8 @@ export const aiDoTransfers = (G: GameState): void => {
           name: fa.name,
           pos: fa.pos,
           skill: fa.skill,
+          attrs: fa.attrs ? { ...fa.attrs } : undefined,
+          role: fa.role,
           stamina: 100,
           benchStreak: 0,
           assignedPos: null,
@@ -498,7 +525,8 @@ export const getAITeamPlayersForSale = (G: GameState, teamId: number): AIPlayerF
   return available.slice(0, count).map(({ player, playerIdx }) => ({
     playerIdx,
     player,
-    price: Math.round(player.skill * 100 * mult / 100) * 100, /* rounded to $100 */
+    /* Clubs want a premium over market value; bigger clubs drive a harder bargain. */
+    price: Math.round(playerMarketValue(player) * (1 + mult * 0.1) / 50) * 50,
   }));
 };
 
@@ -546,6 +574,8 @@ export const buyFromTeam = (
     name: p.name,
     pos: p.pos,
     skill: p.skill,
+    attrs: p.attrs ? { ...p.attrs } : undefined,
+    role: p.role,
     stamina: 100,
     benchStreak: 0,
     assignedPos: null,
@@ -570,6 +600,7 @@ export const buyFromTeam = (
   /* Transfer funds */
   G.budgets[buyerTeamId] = (G.budgets[buyerTeamId] || 0) - price;
   G.budgets[sellerTeamId] = (G.budgets[sellerTeamId] || 0) + price;
+  if (buyerTeamId === G.playerTeamId) book(G, 'transfersOut', price);
 
   /* Log the transfer */
   if (!G.transferLog) G.transferLog = [];
@@ -608,7 +639,7 @@ export const getAvailableLoans = (G: GameState): Array<{ player: Player; teamId:
     const count = Math.min(2, Math.floor(sorted.length * 0.3));
     for (let i = 0; i < count; i++) {
       const p = sorted[i];
-      const fee = Math.round(playerMarketValue(p) * LOAN_FEE_RATIO / 100) * 100;
+      const fee = Math.max(50, Math.round(playerMarketValue(p) * LOAN_FEE_RATIO / 50) * 50);
       results.push({ player: p, teamId: tm.id, teamName: tm.name, fee });
     }
   }
@@ -632,6 +663,7 @@ export const loanPlayer = (G: GameState, fromTeamId: number, playerName: string,
 
   pt.players.push({
     name: p.name, pos: p.pos, skill: p.skill, stamina: 100,
+    attrs: p.attrs ? { ...p.attrs } : undefined, role: p.role,
     benchStreak: 0, assignedPos: null, selected: false,
     age: p.age || 25, injuredFor: 0,
     careerGoals: p.careerGoals || 0, careerApps: p.careerApps || 0,
@@ -735,8 +767,7 @@ export const getScoutedTeams = (G: GameState): number[] => {
 export const applyDeadlineDayScramble = (G: GameState): void => {
   /* Discount existing free agents */
   for (const fa of G.freeAgents) {
-    fa.marketValue = Math.round(fa.marketValue * (1 - DEADLINE_DAY_DISCOUNT) / 100) * 100;
-    if (fa.marketValue < 100) fa.marketValue = 100;
+    fa.marketValue = Math.max(50, Math.round(fa.marketValue * (1 - DEADLINE_DAY_DISCOUNT) / 50) * 50);
   }
 
   /* Spawn extra free agents for deadline day frenzy */
@@ -750,9 +781,9 @@ export const applyDeadlineDayScramble = (G: GameState): void => {
     const country = pick(countries);
     const name = genName(country);
     const age = rand(20, 30);
-    const mv = Math.round((skill * skill * 50) / 100) * 100;
+    const mv = playerMarketValue({ skill, age });
     /* Apply deadline day discount to new agents too */
-    const discountedMv = Math.round(mv * (1 - DEADLINE_DAY_DISCOUNT) / 100) * 100;
+    const discountedMv = Math.round(mv * (1 - DEADLINE_DAY_DISCOUNT) / 50) * 50;
     G.freeAgents.push({
       name,
       pos,
@@ -762,7 +793,7 @@ export const applyDeadlineDayScramble = (G: GameState): void => {
       assignedPos: null,
       selected: false,
       age,
-      marketValue: Math.max(100, discountedMv),
+      marketValue: Math.max(50, discountedMv),
     });
   }
 

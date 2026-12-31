@@ -32,10 +32,10 @@ import type {
    ================================================================ */
 
 /** Current game version string */
-export const GAME_VERSION = '0.87';
+export const GAME_VERSION = '1.0';
 
 /** localStorage key for the main game save */
-export const SAVE_KEY = 'pitchboss_v1';
+export const SAVE_KEY = 'parkthebus_v3';
 
 /** localStorage key for user settings (independent of save) */
 export const SETTINGS_KEY = 'pitchboss_settings';
@@ -45,10 +45,22 @@ export const SETTINGS_KEY = 'pitchboss_settings';
    ================================================================ */
 
 /** Number of teams in each division */
-export const TEAMS_PER_DIV = 8;
+export const TEAMS_PER_DIV = 16;
+
+/** Number of divisions in the league pyramid */
+export const NUM_DIVISIONS = 4;
+
+/** Clubs in the league at any time */
+export const LEAGUE_TEAMS = TEAMS_PER_DIV * NUM_DIVISIONS;
+
+/** Clubs promoted from each division below the top */
+export const PROMOTION_SPOTS = 3;
+
+/** Clubs relegated from each division (and dropped out of the bottom one) */
+export const RELEGATION_SPOTS = 3;
 
 /** Number of league match-weeks per season (round-robin home & away) */
-export const SEASON_WEEKS = (TEAMS_PER_DIV - 1) * 2; // 14
+export const SEASON_WEEKS = (TEAMS_PER_DIV - 1) * 2; // 30
 
 /* ================================================================
    TEAMS DATA — Full pool of ~80 teams (32 starting + ~48 extra pool)
@@ -430,14 +442,17 @@ export const AI_TARGET_SQUAD: Readonly<Record<number, number>> = {
 /** Starting budget for every team at game initialization */
 export const STARTING_BUDGET = 10000;
 
+/** 1.0: opening bank balance by division (bigger clubs start richer). */
+export const STARTING_BUDGET_BY_DIV: Readonly<Record<number, number>> = { 1: 8000, 2: 6000, 3: 4000, 4: 3000 } as const;
+
 /** Number of free agents generated fresh each season */
-export const FREE_AGENTS_PER_SEASON = 16;
+export const FREE_AGENTS_PER_SEASON = 24;
 
 /** Maximum number of free agents in the pool at any time */
-export const MAX_FREE_AGENT_POOL = 16;
+export const MAX_FREE_AGENT_POOL = 24;
 
 /** Skill range for generated free agents [min, max] */
-export const FREE_AGENT_SKILL_RANGE: readonly [number, number] = [10, 35] as const;
+export const FREE_AGENT_SKILL_RANGE: readonly [number, number] = [12, 42] as const;
 
 /** Sell price as a fraction of market value (65%) */
 export const SELL_VALUE_RATIO = 0.65;
@@ -912,3 +927,76 @@ export const GAME_CONFIG = {
   difficultySettings: DIFFICULTY_SETTINGS,
   developmentCurves: DEVELOPMENT_CURVES,
 } as const;
+
+/* ================================================================
+   1.0 — CUP
+   ================================================================ */
+
+/** Rounds in the knockout cup (64 clubs → 1 winner). */
+export const CUP_ROUNDS = 6;
+
+/** A cup round is played after each of these league weeks. */
+export const CUP_WEEKS: readonly number[] = [3, 8, 13, 18, 23, 28] as const;
+
+/** i18n keys for the round names, first round to final. */
+export const CUP_ROUND_KEYS: readonly string[] = [
+  'cupRound1', 'cupRound2', 'cupRound3', 'cupQuarter', 'cupSemi', 'cupFinal',
+] as const;
+
+/** Prize for winning a tie in each round (the last entry is the trophy itself). */
+export const CUP_WIN_PRIZES: readonly number[] = [250, 400, 700, 1200, 2000, 4500] as const;
+
+/** Consolation for losing the final. */
+export const CUP_RUNNER_UP_PRIZE = 1500;
+
+/* ================================================================
+   1.0 — TRANSFER WINDOWS
+   ================================================================ */
+
+/** Mid-season window: first and last league week (inclusive). */
+export const WINTER_WINDOW: readonly [number, number] = [15, 17] as const;
+
+/**
+ * Whether the transfer window is open in a given league week.
+ *
+ * @param week - League week about to be played (1-based)
+ */
+export const isWindowOpen = (week: number): boolean =>
+  week <= TRANSFER_DEADLINE_WEEK || (week >= WINTER_WINDOW[0] && week <= WINTER_WINDOW[1]);
+
+/* ================================================================
+   1.0 — CLUB FINANCES (manager's club)
+   ================================================================ */
+
+/** Gate receipts for a full house, by division. */
+export const GATE_BASE: Readonly<Record<number, number>> = { 1: 1900, 2: 1450, 3: 1000, 4: 700 } as const;
+
+/** Extra gate income per stadium level. */
+export const GATE_STADIUM_BONUS = 0.08;
+
+/** League and television money paid every week, by division. */
+export const WEEKLY_TV_MONEY: Readonly<Record<number, number>> = { 1: 450, 2: 330, 3: 220, 4: 150 } as const;
+
+/* ================================================================
+   1.0 — BOARD AND CAREER
+   ================================================================ */
+
+/** Board confidence when a manager takes a job. */
+export const BOARD_START_CONFIDENCE = 60;
+/** Confidence at or below which the board sacks the manager. */
+export const BOARD_SACK_AT = 8;
+/** Confidence below which the board issues its warning. */
+export const BOARD_WARN_AT = 25;
+/** No sackings before this league week: everyone gets a start. */
+export const BOARD_GRACE_WEEKS = 8;
+
+/** Worst league position that still meets each objective. */
+export const OBJECTIVE_TARGET: Readonly<Record<string, number>> = {
+  title: 2, promotion: 3, topHalf: 8, midTable: 12, survive: 13,
+} as const;
+
+/** Manager reputation needed before a club in each division will call. */
+export const REPUTATION_FOR_DIV: Readonly<Record<number, number>> = { 1: 62, 2: 42, 3: 26, 4: 0 } as const;
+
+/** Chance per week of something landing on the manager's desk. */
+export const INBOX_EVENT_CHANCE = 0.38;

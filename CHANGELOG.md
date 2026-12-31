@@ -2,6 +2,35 @@
 
 All notable changes to Park the Bus will be documented in this file.
 
+## [1.0.0] - 2026-12-31
+
+The Revamp. Old saves are not compatible: start a new career.
+
+### Added
+- **City badges**: every one of the 109 clubs carries a mark for its city (an orca for Vancouver, a tram for Lisbon, a harp for Dublin). Custom clubs keep the generic motifs
+- **Painted Office**: training ground, youth academy and stadium have a painting for each level, and each sponsor tier has its own scene
+- **Bigger world**: 16 clubs per division (64 league clubs), a 30-week season, three up and three down
+- **Live match you can manage**: a steppable engine that waits for you. Substitute by clicking a player, change instructions at any minute, watch energy bars drain, follow commentary, stats and the other scores. Pause, 1x / 2x / 4x, or skip and let the assistant finish
+- **Player attributes**: control, passing, work rate, speed, shooting, heading, finishing, tackling, aggression, plus goalkeeping. Skill is the weighted total for the position
+- **Team instructions**: mentality, pressing, width, tempo and passing sliders, with four presets
+- **Tactics board (optional)**: drag each player's area, stretch it, and set his first pass. The board warns about gaps, long passes and stranded forwards
+- **Knockout cup**: all 64 clubs, six rounds, fresh draw every round, extra time and penalties, neutral final, prize money and a trophy
+- **Career layer**: board objective and confidence, the sack, rescue jobs, approaches from bigger clubs, manager reputation
+- **Inbox with decisions**: bids, sponsor offers, unhappy players, training camps, youth gems, media and physio calls
+- **Finances**: weekly wages, gate receipts, TV money and a season ledger in the Office
+- **Winter transfer window** (weeks 15 to 17) and a transfer list for your own players
+- **Cup tab** in the calendar with every round and a roll of honour
+- **Art prompt library** in `docs/ART-PROMPTS.md` for generating optional artwork locally
+
+### Changed
+- Transfer values, asking prices and budgets rebased so they sit on the same scale as wages and gate money
+- Starting budgets depend on the division
+- AI clubs list one fringe player each rather than half the squad
+- Portuguese and Spanish cover the new screens. Inbox messages and commentary are English only for now
+
+### Removed
+- The old replay-only match view and the fixed four-tactic model
+
 ## [0.92.0] - 2026-10-12
 
 ### Added

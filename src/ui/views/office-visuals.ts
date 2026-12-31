@@ -12,7 +12,25 @@
  *   reinforcing the sense of growth as the player invests in their club.
  * - Colours use CSS variables defined in main.css so the visuals respect
  *   light/dark themes.
+ * - When a painted scene exists in `src/art/office/` it is shown instead;
+ *   the drawings below are the fallback.
  */
+
+import { officeArtUrl } from '../art';
+
+/**
+ * The painted scene for a facility level, as an image tag.
+ *
+ * @param facility - 'stadium' | 'training' | 'youth'
+ * @param level    - Facility level, already clamped to 0..3
+ * @returns Image markup, or `null` when there is no painting for it
+ */
+function paintedScene(facility: string, level: number): string | null {
+  const url = officeArtUrl(`${facility}-${level}`);
+  return url
+    ? `<img class="of-scene of-scene-art of-scene-${facility}" src="${url}" alt="" loading="lazy" decoding="async">`
+    : null;
+}
 
 /* ================================================================
    STADIUM SCENE
@@ -30,6 +48,8 @@
  */
 export function stadiumScene(level: number): string {
   const lv = Math.max(0, Math.min(3, level | 0));
+  const painted = paintedScene('stadium', lv);
+  if (painted) return painted;
 
   /* Sky / background gradient -- tints get richer as the stadium grows */
   const skyTop = ['#1f2a3a', '#1f3a4a', '#1f4a5a', '#1d5a6a'][lv];
@@ -151,6 +171,8 @@ export function stadiumScene(level: number): string {
  */
 export function trainingScene(level: number): string {
   const lv = Math.max(0, Math.min(3, level | 0));
+  const painted = paintedScene('training', lv);
+  if (painted) return painted;
 
   const skyTop = ['#243246', '#28384a', '#2c3e50', '#304455'][lv];
   const skyBot = ['#1a2230', '#1c2632', '#1e2a36', '#202c38'][lv];
@@ -259,6 +281,8 @@ export function trainingScene(level: number): string {
  */
 export function youthScene(level: number): string {
   const lv = Math.max(0, Math.min(3, level | 0));
+  const painted = paintedScene('youth', lv);
+  if (painted) return painted;
 
   const skyTop = ['#2a3a4e', '#2e4256', '#324a5e', '#365266'][lv];
   const skyBot = ['#1c2432', '#1e2836', '#202c3a', '#22303e'][lv];
@@ -388,8 +412,12 @@ export function sponsorBadge(tier: string, active: boolean): string {
   };
   const p = palette[tier] || palette.small;
 
+  /* With a painted scene the medal shrinks to a corner stamp over it. */
+  const artUrl = officeArtUrl(`sponsor-${tier}`);
+
   let s = '';
-  s += `<svg class="of-sponsor-badge${active ? ' is-active' : ''}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true">`;
+  if (artUrl) s += `<img class="of-sponsor-art" src="${artUrl}" alt="" loading="lazy" decoding="async">`;
+  s += `<svg class="of-sponsor-badge${active ? ' is-active' : ''}${artUrl ? ' is-stamp' : ''}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" aria-hidden="true">`;
 
   /* Outer rays for premium tiers */
   if (p.rays > 0) {

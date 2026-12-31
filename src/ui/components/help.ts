@@ -127,56 +127,32 @@ export function renderHelp(_settings: Settings): void {
           <li>DEF STR or STR DEF: cannot play (2 steps)</li>
           <li>GK is locked cannot play outfield</li>
         </ul>
-        <p><b>Formations directly affect match results</b> in two ways:</p>
+        <p><b>Team instructions</b> sit above your squad list. Five sliders shape how the eleven plays:</p>
         <ul>
-          <li><b>Positional power:</b> Your STR power vs their DEF (and vice versa) nudges expected goals. Midfield control also matters dominating midfield gives a small edge.</li>
-          <li><b>Formation-tactic synergy:</b> Pairing the right formation with the right tactic amplifies its effect. Mismatches weaken it.</li>
+          <li><b>Mentality</b> How far up the pitch the team stands, from Park the Bus to All-Out Attack. Higher means more chances at both ends.</li>
+          <li><b>Pressing</b> Press high to win the ball early. It costs energy and leaves space behind.</li>
+          <li><b>Width</b> Wide stretches the opponent. Narrow packs the middle.</li>
+          <li><b>Tempo</b> Fast means more moves and more mistakes. Patient keeps the ball.</li>
+          <li><b>Passing</b> Short is safer. Direct gets forward quickly and loses the ball more often.</li>
         </ul>
-        <table class="help-shortcuts-table" style="font-size:.82rem;margin:8px 0">
-          <thead><tr><th>Formation</th><th>Best With</th><th>Worst With</th></tr></thead>
-          <tbody>
-            <tr><td>3-3-4, 3-4-3</td><td>Attack (+12%)</td><td>Defensive (-20%)</td></tr>
-            <tr><td>4-4-2</td><td>Balanced (+8%)</td><td>(versatile)</td></tr>
-            <tr><td>3-5-2</td><td>Balanced (+5%)</td><td>Defensive (-8%)</td></tr>
-            <tr><td>4-3-3</td><td>Attack (+5%)</td><td>Defensive (-10%)</td></tr>
-            <tr><td>4-5-1</td><td>Defensive (+8%)</td><td>Attack (-12%)</td></tr>
-            <tr><td>5-3-2</td><td>Defensive (+12%)</td><td>Attack (-18%)</td></tr>
-            <tr><td>5-4-1</td><td>Defensive (+15%)</td><td>Attack (-22%)</td></tr>
-          </tbody>
-        </table>
-        <p><b>Tactics</b> affect how many goals you score and concede:</p>
-        <ul>
-          <li><b>All-Out Attack</b> More goals scored AND conceded. High-risk, high-reward.</li>
-          <li><b>Balanced</b> Neutral modifiers. The default starting tactic.</li>
-          <li><b>Defensive</b> Fewer goals all around. Good for protecting a lead.</li>
-          <li><b>Counter-Attack</b> Moderate balance. Good against stronger teams concede less while still creating chances.</li>
-        </ul>
-        <p><b>Tactic matchups matter!</b> Tactics have rock-paper-scissors dynamics picking the right one against your opponent's tactic gives a significant edge:</p>
-        <table class="help-shortcuts-table" style="font-size:.82rem;margin:8px 0">
-          <thead><tr><th>Your Tactic</th><th>Strong Against</th><th>Bonus</th><th>Weak Against</th><th>Penalty</th></tr></thead>
-          <tbody>
-            <tr><td>Counter</td><td>Attack</td><td>+15%</td><td>Defensive</td><td>-12%</td></tr>
-            <tr><td>Attack</td><td>Balanced</td><td>+12%</td><td>Defensive</td><td>-12%</td></tr>
-            <tr><td>Balanced</td><td>Defensive</td><td>+10%</td><td>Attack</td><td>-10%</td></tr>
-            <tr><td>Defensive</td><td>Counter</td><td>+10%</td><td>Balanced</td><td></td></tr>
-          </tbody>
-        </table>
-        <p><b>Tip:</b> Watch your opponent's tactic during animated matches and switch mid-game to counter them!</p>
+        <p>The four <b>presets</b> (Defensive, Balanced, Attacking, Counter) set all five at once. That is all you need to play.</p>
+        <p><b>The tactics board</b> is optional. Open it to see each player's area. Click a player, drag his area to move it, drag a corner to stretch it, and click a team-mate to make him the first pass. The board warns you about gaps, long passes and forwards nobody feeds. Reset a player or the whole board at any time.</p>
+        <p><b>Attributes decide the duels.</b> Passing and control keep the ball, speed and tackling win it, shooting, heading and finishing score. Work rate slows tiredness. Aggression wins challenges and collects cards.</p>
       `,
     },
     {
       title: 'Match Day',
       content: `
-        <p>Every match is played out as a series of <b>possessions</b>: pass chains that end in a shot or a turnover. The goals, scorers and assists come from those shots, and the <b>live pitch</b> replays them minute by minute: both lineups as numbered dots, passes and shots drawn as lines, the ball moving with the play, and a shot map that builds up over the match.</p>
-        <p>Under the pitch you get live <b>possession</b>, <b>shots</b>, <b>shots on target</b> and <b>xG</b> (expected goals). Use the speed buttons (1x / 2x / 4x) or skip to half-time / full-time.</p>
-        <p>During the match you can:</p>
+        <p>The match is played live, one minute at a time, and <b>it waits for you</b>. Nothing is decided in advance.</p>
         <ul>
-          <li><b>Make substitutions</b> Up to 3 per match. Click SUB next to a bench player, then pick which starter to replace. Subbed-in players get a +10% effectiveness boost.</li>
-          <li><b>Change tactics</b> Switch between Attack/Balanced/Defensive/Counter at any time to counter your opponent.</li>
-          <li><b>Watch rival results</b> See how other teams in your division are doing in real-time.</li>
+          <li><b>Substitutions</b> Click one of your players in the team list, then pick his replacement. Three per match. Watch the energy bars: tired players lose duels.</li>
+          <li><b>Instructions</b> Move a slider or hit a preset at any minute. The change applies from the next move.</li>
+          <li><b>Speed</b> Pause, 1x, 2x or 4x. Skip to the end hands the rest of the match to your assistant.</li>
+          <li><b>Breaks</b> The match stops at half-time and before extra time so you can take stock.</li>
         </ul>
-        <p><b>Yellow cards</b> () accumulate 5 yellows = 1-match suspension. <b>Red cards</b> () give the opponent extra goal chances for the rest of the match, plus a 2-match ban for the offender.</p>
-        <p><b>Man of the Match</b> is awarded based on goals scored and skill rating.</p>
+        <p>The panels show commentary, possession, shots, passing accuracy and the other scores of the day.</p>
+        <p><b>Yellow cards</b> accumulate: 5 yellows is a 1-match suspension. A <b>red card</b> leaves you a man down for the rest of the match, plus a ban for the offender.</p>
+        <p><b>Cup ties</b> go to extra time and penalties. The final is on neutral ground.</p>
       `,
     },
     {
@@ -294,8 +270,11 @@ export function renderHelp(_settings: Settings): void {
     {
       title: 'Promotion & Relegation',
       content: `
-        <p>At season end, the <b>top 2</b> teams in each division are promoted, and the <b>bottom 2</b> are relegated.</p>
-        <p>Division 1 champions win the league trophy! Division 4 bottom 2 are replaced by new teams.</p>
+        <p>Each division has <b>16 clubs</b> and the season runs <b>30 weeks</b>. The <b>top 3</b> go up and the <b>bottom 3</b> go down.</p>
+        <p>Division 1 champions win the league trophy. The bottom 3 of Division 4 are replaced by new clubs.</p>
+        <p><b>The Cup</b> runs alongside: all 64 clubs, six knockout rounds, a fresh draw each round. Cup ties are played after league weeks 3, 8, 13, 18, 23 and 28.</p>
+        <p><b>The board</b> sets a target each season. Results move their confidence. Let it run out and you are sacked, then you pick a new club from the offers on your desk.</p>
+        <p><b>Money</b>: wages go out every week, gate receipts come in at home games, and TV money arrives weekly. The Office shows the season accounts.</p>
         <p>Prize money increases with each division level. Promotion gives +5 morale; relegation gives -5.</p>
       `,
     },

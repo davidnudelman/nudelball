@@ -14,7 +14,8 @@
 
 import type { GameState, Player, Position, TrainingFocus } from '../types';
 import { TRAINING_FOCUS_BONUS, TRAINING_SKILL_CHANCE, TRAINING_FACILITY_BONUS } from '../config';
-import { clamp, rand } from './player';
+import { rand } from './player';
+import { TRAINING_ATTR_GROUPS, trainAttribute } from './attributes';
 
 /** AI teams train at this fraction of the human base skill chance */
 const AI_TRAINING_RATE = 0.60;
@@ -70,7 +71,7 @@ export const applyTraining = (G: GameState, difficultyMultiplier: number = 1.0):
 
     /* Roll for skill improvement */
     if (Math.random() < chance) {
-      p.skill = clamp(p.skill + 1, 1, 50);
+      trainAttribute(p, TRAINING_ATTR_GROUPS[focus] ?? TRAINING_ATTR_GROUPS.balanced);
     }
   }
 };
@@ -96,7 +97,7 @@ export const applyAITraining = (G: GameState): void => {
     for (const p of tm.players) {
       if (p.injuredFor > 0) continue;
       if (Math.random() < chance) {
-        p.skill = clamp(p.skill + 1, 1, 50);
+        trainAttribute(p);
       }
     }
   }

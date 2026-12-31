@@ -10,6 +10,7 @@ import { FORMATIONS, DEFAULT_FORMATION_IDX, POS_CSS, POS_DISTANCE, OOP_PENALTY_P
 import { teamLabel, plateColors, teamLogo, playerAvatar } from '../../utils/helpers';
 import { icon } from '../../assets/icons';
 import { t } from '../../data/i18n';
+import { cityMarkUrl } from '../../assets/city-marks';
 
 /* ================================================================
    HELPERS
@@ -149,6 +150,9 @@ export function renderTeamProfile(G: GameState, settings: Settings): void {
   /* Header with team plate and hero flag */
   const _tpc = plateColors(tm.c1, tm.c2);
   h += `<div class="tp-hero" style="background:linear-gradient(135deg, ${_tpc.bg}, ${tm.c1});">`;
+  /* The club's city mark, large and faint, as a watermark behind the header. */
+  const heroMark = cityMarkUrl(tm.name);
+  if (heroMark) h += `<img class="tp-hero-mark" src="${heroMark}" alt="" aria-hidden="true">`;
   h += `<div class="tp-hero-flag">${teamLogo(tm, 'tp-flag-big')}</div>`;
   h += `<div class="tp-hero-info">`;
   h += `<div class="tp-hero-name" style="color:${_tpc.txt}">${tm.name.toUpperCase()}</div>`;
@@ -157,16 +161,18 @@ export function renderTeamProfile(G: GameState, settings: Settings): void {
     h += `<div class="tp-hero-trophies">`;
     for (const tr of tm.trophies) {
       const title =
+        tr.type === 'cup' ? `${t(settings, 'cupWinner')} S${tr.season}` :
         tr.type === 'gold_trophy' ? `${t(settings, 'div1Champion')} S${tr.season}` :
         tr.type === 'silver_trophy' ? `${t(settings, 'div1RunnerUp')} S${tr.season}` :
         tr.type === 'gold_medal' ? `${t(settings, 'div2Champion')} S${tr.season}` :
         `${t(settings, 'div2RunnerUp')} S${tr.season}`;
       const cls =
+        tr.type === 'cup' ? 'trophy trophy-gold trophy-cup' :
         tr.type === 'gold_trophy' ? 'trophy trophy-gold' :
         tr.type === 'silver_trophy' ? 'trophy trophy-silver' :
         tr.type === 'gold_medal' ? 'trophy trophy-gold-medal' :
         'trophy trophy-silver-medal';
-      const tIcon = tr.type.includes('trophy') ? icon('trophy', 18) : icon('medal', 18);
+      const tIcon = tr.type.includes('trophy') || tr.type === 'cup' ? icon('trophy', 18) : icon('medal', 18);
       h += `<span class="${cls}" title="${title}">${tIcon}</span>`;
     }
     h += `</div>`;

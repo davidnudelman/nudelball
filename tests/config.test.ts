@@ -262,8 +262,8 @@ describe('SQUAD_COMP', () => {
    SEASON & CALENDAR
    ================================================================ */
 describe('Season & Calendar constants', () => {
-  it('SEASON_WEEKS = 14 (for 8 teams)', () => {
-    expect(SEASON_WEEKS).toBe(14);
+  it('SEASON_WEEKS = 30 (for 16 teams)', () => {
+    expect(SEASON_WEEKS).toBe(30);
   });
 
   it('TOTAL_SEASON_WEEKS >= SEASON_WEEKS', () => {
@@ -304,12 +304,12 @@ describe('Transfer market constants', () => {
     expect(STARTING_BUDGET).toBe(10000);
   });
 
-  it('FREE_AGENTS_PER_SEASON is 16', () => {
-    expect(FREE_AGENTS_PER_SEASON).toBe(16);
+  it('FREE_AGENTS_PER_SEASON is 24', () => {
+    expect(FREE_AGENTS_PER_SEASON).toBe(24);
   });
 
-  it('FREE_AGENT_SKILL_RANGE is [10, 35]', () => {
-    expect(FREE_AGENT_SKILL_RANGE).toEqual([10, 35]);
+  it('FREE_AGENT_SKILL_RANGE is [12, 42]', () => {
+    expect(FREE_AGENT_SKILL_RANGE).toEqual([12, 42]);
   });
 
   it('SQUAD_MIN < SQUAD_MAX', () => {

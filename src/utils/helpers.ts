@@ -278,7 +278,7 @@ export function teamPlate(
   const { bg, txt } = plateColors(c1, c2);
   const cls = sm ? 'team-plate team-plate-sm' : 'team-plate';
   const resolvedLogo = logo || randomTeamLogo(`${name}|${country || ''}|${c1}|${c2}`);
-  const logoBadge = `<span class="team-plate-logo" aria-hidden="true">${teamLogoSvg(resolvedLogo, c1, c2)}</span>`;
+  const logoBadge = `<span class="team-plate-logo" aria-hidden="true">${teamLogoSvg(resolvedLogo, c1, c2, name)}</span>`;
   return `<span class="${cls}" style="background:${bg};color:${txt}">${logoBadge}<span class="team-plate-name">${name.toUpperCase()}</span></span>`;
 }
 
@@ -354,7 +354,7 @@ export function teamLabelSm(t: TeamLike): string {
 export function teamLogo(team: TeamLike, extra?: string): string {
   const cls = extra ? `team-logo ${extra}` : 'team-logo';
   const resolvedLogo = team.logo || randomTeamLogo(`${team.name}|${team.country || ''}|${team.c1}|${team.c2}`);
-  return `<span class="${cls}" aria-hidden="true">${teamLogoSvg(resolvedLogo, team.c1, team.c2)}</span>`;
+  return `<span class="${cls}" aria-hidden="true">${teamLogoSvg(resolvedLogo, team.c1, team.c2, team.name)}</span>`;
 }
 
 /* ================================================================
