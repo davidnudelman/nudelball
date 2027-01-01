@@ -3,6 +3,9 @@
 /** The Internet Archive's embeddable player for this game. */
 const PLAYER_URL = 'https://archive.org/embed/SoccerManagementSimulator_1020';
 
+/** The emulator always draws at this width, so the frame keeps it and is scaled to fit. */
+const PLAYER_WIDTH = 640;
+
 /** Shows the download count, or leaves it hidden when it isn't available or is still zero. */
 const showDownloadCount = async () => {
   try {
@@ -27,7 +30,11 @@ const startPlayer = () => {
   frame.title = 'Soccer Management Simulator, running in the Internet Archive emulator';
   frame.allow = 'fullscreen; autoplay; gamepad';
   frame.allowFullscreen = true;
-  document.getElementById('player').replaceChildren(frame);
+  const player = document.getElementById('player');
+  player.replaceChildren(frame);
+  new ResizeObserver(() => {
+    frame.style.transform = `scale(${player.clientWidth / PLAYER_WIDTH})`;
+  }).observe(player);
   frame.focus();
 };
 
