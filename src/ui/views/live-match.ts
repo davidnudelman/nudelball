@@ -26,7 +26,11 @@ import {
   PRESSING_LABELS, SLIDER_KEYS, TEMPO_LABELS, WIDTH_LABELS, clonePlan,
 } from '../../engine/tactics';
 import type { SliderKey } from '../../engine/tactics';
+import { lineOf } from '../../config';
+import { manOfTheMatch } from '../../engine/ratings';
 import { SFX } from '../../audio/sfx';
+import { icon } from '../../assets/icons';
+import { rollMatchArt } from '../art';
 import { t } from '../../data/i18n';
 import { describePlay, describeEvent } from '../../data/commentary';
 import { hexToRgb, teamLogo } from '../../utils/helpers';
@@ -152,6 +156,8 @@ export const runLiveMatch = (opts: LiveMatchOptions): void => {
     opts.onContinue();
     return;
   }
+
+  rollMatchArt();
 
   const humanHome: boolean | null =
     sim.home.teamId === G.playerTeamId ? true : sim.away.teamId === G.playerTeamId ? false : null;
@@ -403,7 +409,7 @@ export const runLiveMatch = (opts: LiveMatchOptions): void => {
         ? ` role="button" tabindex="0" data-slot="${slot}" title="${tr('lmSubHint')}"`
         : '';
       return `<div class="${cls}"${attrs}>` +
-        `<span class="lm-pos pos-${p.pos}">${p.pos}</span>` +
+        `<span class="lm-pos pos-${lineOf(p.pos)}">${p.pos}</span>` +
         `<span class="lm-name">${escapeHtml(shortName(p.name))}</span>${marks}` +
         `<span class="lm-energy" title="${tr('lmEnergy')} ${energy}"><span class="lm-energy-fill ${energyClass(energy)}" style="width:${energy}%"></span></span>` +
         `</div>`;
@@ -516,7 +522,7 @@ export const runLiveMatch = (opts: LiveMatchOptions): void => {
       Number(b.pos === out.pos) - Number(a.pos === out.pos) || b.skill - a.skill);
     const rows = bench.map((p, i) =>
       `<button class="lm-bench-row" data-bench="${i}">` +
-      `<span class="lm-pos pos-${p.pos}">${p.pos}</span><span class="lm-name">${escapeHtml(p.name)}</span>` +
+      `<span class="lm-pos pos-${lineOf(p.pos)}">${p.pos}</span><span class="lm-name">${escapeHtml(p.name)}</span>` +
       `<span class="lm-bench-skill">${p.skill}</span>` +
       `<span class="lm-energy"><span class="lm-energy-fill ${energyClass(p.stamina)}" style="width:${Math.round(p.stamina)}%"></span></span>` +
       `</button>`).join('');
@@ -592,19 +598,29 @@ export const runLiveMatch = (opts: LiveMatchOptions): void => {
       .filter(e => e.type === 'goal' && e.teamId === side.teamId)
       .map(e => `${escapeHtml(e.scorer || '')} ${e.minute}'`).join(', ') || '&nbsp;';
     const pens = sim.pens ? `<div class="lm-dialog-sub">${tr('lmPensResult', { h: sim.pens[0], a: sim.pens[1] })}</div>` : '';
+    const best = manOfTheMatch(sim);
+    const motm = best
+      ? `<div class="motm-banner"><span class="inline-icon">${icon('star', 14)}</span> <span><b>${tr('rcMotm')}:</b> ` +
+        `${escapeHtml(best.player.name)} (${escapeHtml((best.teamId === sim.home.teamId ? sim.home : sim.away).team.name)})</span> ` +
+        `<span class="lm-rating-val hi">${best.rating.toFixed(1)}</span></div>`
+      : '';
+    /* Which painting tops the report. A spectator has no side, so he gets none. */
+    const outcome = humanHome === null ? '' : result === 'draw' ? 'draw' : humanWon ? 'win' : 'loss';
     const ratings = (humanSide ?? sim.home).appeared
-      .map(p => ({ p, r: ratingOf(p) }))
+      .map(p => ({ p, r: ratingOf(sim, p) }))
       .sort((a, b) => b.r - a.r)
-      .map(({ p, r }) => `<div class="lm-rating"><span class="lm-pos pos-${p.pos}">${p.pos}</span>` +
-        `<span class="lm-name">${escapeHtml(p.name)}</span><span class="lm-rating-val ${r >= 7.5 ? 'hi' : r < 5.5 ? 'lo' : ''}">${r.toFixed(1)}</span></div>`)
+      .map(({ p, r }) => `<div class="lm-rating"><span class="lm-pos pos-${lineOf(p.pos)}">${p.pos}</span>` +
+        `<span class="lm-name">${escapeHtml(p.name)}${p === best?.player ? ` <span class="lm-motm" title="${tr('rcMotm')}">${icon('star', 12)}</span>` : ''}</span><span class="lm-rating-val ${r >= 7.5 ? 'hi' : r < 5.5 ? 'lo' : ''}">${r.toFixed(1)}</span></div>`)
       .join('');
     const s = computeStats(sim);
     overlay.innerHTML =
       `<div class="lm-dialog lm-report" role="dialog" aria-modal="true">` +
-      `<div class="lm-dialog-title ${humanWon ? 'win' : humanWon === false && result !== 'draw' ? 'loss' : ''}">${headline}</div>` +
+      (outcome ? `<div class="lm-report-art ${outcome}"></div>` : '') +
+      `<div class="lm-dialog-title ${outcome}">${headline}</div>` +
       `<div class="lm-break-score">${escapeHtml(sim.home.team.name)} ${sim.homeGoals} - ${sim.awayGoals} ${escapeHtml(sim.away.team.name)}</div>${pens}` +
       `<div class="lm-report-scorers"><span>${scorers(sim.home)}</span><span>${scorers(sim.away)}</span></div>` +
       `<div class="lm-dialog-sub">${tr('lmBreakStats', { hp: s.homePossession, ap: s.awayPossession, hs: s.homeShots, as: s.awayShots })}</div>` +
+      motm +
       `<div class="lm-panel-title">${tr('lmRatings')}</div><div class="lm-ratings">${ratings}</div>` +
       `<button class="btn btn-primary lm-btn" id="lm-continue">${tr('lmContinue')}</button></div>`;
     overlay.hidden = false;
@@ -613,7 +629,8 @@ export const runLiveMatch = (opts: LiveMatchOptions): void => {
       teardown();
       opts.onContinue();
     };
-    ($('lm-continue') as HTMLButtonElement).focus();
+    /* Focus without scrolling: the report opens at the painting, not at the button. */
+    ($('lm-continue') as HTMLButtonElement).focus({ preventScroll: true });
   };
 
   /** Reveal a shoot-out one kick at a time, then show the report. */

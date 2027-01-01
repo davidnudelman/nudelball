@@ -10,6 +10,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: true,
+    /* Load real stylesheets, so tests can check that classes exist. */
+    css: true,
     include: ['tests/**/*.test.ts'],
   },
 });

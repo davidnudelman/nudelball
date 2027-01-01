@@ -148,6 +148,46 @@ final whistle, one footballer in a plain kit sitting on the grass with head
 down, long shadows, cold blue light, the stand behind half empty. Quiet.
 ```
 
+### 8. `draw.webp`: full-time draw
+
+- **Size:** 960 x 411
+- **Where:** header strip of the full-time report after a draw
+- **Safe area:** none
+- **Description:** two opponents shaking hands at the centre circle.
+
+```
+[house style] Wide strip of two footballers from opposing teams, one in a plain
+red kit and one in a plain blue kit, shaking hands at the centre circle after
+the final whistle, both tired and muddy. Main action in the vertical middle.
+Honours even.
+```
+
+### Variations
+
+`matchday`, `victory`, `draw` and `defeat` each have five versions. Add a number
+to the file name (`victory-2.webp`) and the game finds it. Every match picks one
+at random and never repeats the last one. Add as many as you like. The new ones
+were made at 21:9, 1280 wide for match day and 960 wide for results.
+
+| File | Scene |
+|---|---|
+| matchday-2 | Rainy night, umbrellas on the terrace |
+| matchday-3 | Golden late afternoon, low sun, plain flags |
+| matchday-4 | Snow through the floodlights, woolly hats |
+| matchday-5 | View out of the tunnel, coloured smoke |
+| victory-2 | Knee slide to the corner flag |
+| victory-3 | Terrace going wild, scarves and ticker tape |
+| victory-4 | Dugout erupting, manager leaping |
+| victory-5 | Team in a line saluting the stand at sunset |
+| draw-2 | Ball on the centre spot of an empty pitch |
+| draw-3 | Two managers, a shrug and a handshake |
+| draw-4 | Goalmouth scramble, keeper on the ball |
+| draw-5 | Two opponents walking off with swapped shirts |
+| defeat-2 | Keeper sitting against the post in the rain |
+| defeat-3 | Manager alone in the dugout |
+| defeat-4 | One fan left on an empty terrace |
+| defeat-5 | Muddy players trudging down the tunnel |
+
 ## Suggested generation settings
 
 - Generate at the stated aspect ratio, then downscale to the listed size.
@@ -165,6 +205,8 @@ down, long shadows, cold blue light, the stand behind half empty. Quiet.
 | `src/art/sacked.webp` | 1200 x 500 | Sacked panel |
 | `src/art/victory.webp` | 880 x 260 | Full-time, win |
 | `src/art/defeat.webp` | 880 x 260 | Full-time, defeat |
+| `src/art/draw.webp` | 960 x 411 | Full-time, draw |
+| `src/art/<slot>-2.webp` to `-5.webp` | 1280 or 960 wide, 21:9 | Variations of matchday, victory, draw, defeat |
 
 ## Not covered yet
 

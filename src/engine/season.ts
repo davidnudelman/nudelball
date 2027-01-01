@@ -48,6 +48,7 @@ import {
   POS_ORDER,
 } from '../config';
 import { applyDevelopmentCurve, agePlayer, genName, genSkill, makePlayer, rand } from './player';
+import { resetSeasonRatings } from './ratings';
 import { getTeamPowerLevels } from './match';
 import { adjustSkill } from './attributes';
 import { emptyStats, generateFixtures, getSortedDiv } from './league';
@@ -703,6 +704,7 @@ export const startNewSeason = (G: GameState): void => {
         p.form = 0;
         p.formStreak = 0;
         p.suspendedFor = 0;
+        resetSeasonRatings(p);
       });
       /* Randomise AI formations for the new season */
       if (tm.id !== G.playerTeamId) {

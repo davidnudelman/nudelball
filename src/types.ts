@@ -170,7 +170,23 @@ export interface Player {
   subbedIn?: boolean;
   /** Whether the player is "On Fire" — form +3 and 3+ recent goals */
   onFire?: boolean;
+  /** Match ratings over time (1.4); absent until his first rated match */
+  ratings?: RatingRecord;
 }
+
+/** Running totals of match ratings: sum of ratings, matches rated, man of the match awards */
+export type RatingTotals = [sum: number, games: number, awards: number];
+
+/** A player's match ratings. Totals, not a list of matches, to keep saves small. */
+export interface RatingRecord {
+  /** Ratings of his last three matches, oldest first */
+  last: number[];
+  season: RatingTotals;
+  career: RatingTotals;
+}
+
+/** What the Rankings screen sorts players by */
+export type RankingMetric = 'goals' | 'motm' | 'rating';
 
 /* ===== Team ===== */
 
@@ -316,6 +332,8 @@ export interface Fixture {
   motm?: string;
   /** Man of the Match team ID */
   motmTeamId?: number;
+  /** Man of the Match rating (1-10) */
+  motmRating?: number;
 }
 
 /**
@@ -641,8 +659,10 @@ export interface GameState {
   tableDivTab: number;
   /** Currently selected division tab on the Calendar view */
   calDivTab: number;
-  /** Currently selected division tab on the Scorers view (0 = all) */
+  /** Currently selected division tab on the Rankings view (0 = all) */
   scorersDivTab: number;
+  /** What the Rankings view sorts by (goals when unset) */
+  rankingMetric?: RankingMetric;
 
   /* --- Scoring --- */
   /** Season top scorers dictionary */
