@@ -15,7 +15,9 @@ import {
   FORMATIONS, DEFAULT_FORMATION_IDX, TACTICS, TRAINING_FOCUSES,
   POS_CSS, POS_DISTANCE, OOP_PENALTY_PER_STEP,
   FORM_OVR_PCT, YELLOW_ACCUMULATION, SEASON_WEEKS, RETIREMENT_AGE,
+  lineOf, POS_ORDER,
 } from '../../config';
+import { getOopPenalty } from '../../engine/player';
 import { t } from '../../data/i18n';
 import { isTopScorer, isPreviousTopScorer } from './scorers';
 import { playerAvatar } from '../../utils/helpers';
@@ -25,14 +27,7 @@ import { icon } from '../../assets/icons';
    HELPER FUNCTIONS (self-contained within this module)
    ================================================================ */
 
-/** OOP penalty multiplier (simplified: natural=1.0, adjacent=-10%, 2+ steps=0) */
-function getOopPenalty(naturalPos: Position, assignedPos: Position | null): number {
-  if (!assignedPos || assignedPos === naturalPos) return 1.0;
-  if (naturalPos === 'GK' || assignedPos === 'GK') return 0;
-  const steps = Math.abs(POS_DISTANCE[naturalPos] - POS_DISTANCE[assignedPos]);
-  if (steps === 1) return 0.90;
-  return 0;
-}
+/* The out-of-position rule lives in the engine so every screen agrees with the match. */
 
 /** Effective overall rating */
 export function playerOvr(p: Player): number {
@@ -57,7 +52,7 @@ export function getTeamPowerLevels(team: { players: Player[] }): PowerLevels {
   const starters = team.players.filter(p => p.selected);
   const levels: PowerLevels = { GK: 0, DEF: 0, MID: 0, STR: 0, total: 0 };
   for (const p of starters) {
-    const pos = (p.assignedPos || p.pos) as Position;
+    const pos = lineOf((p.assignedPos || p.pos) as Position);
     const eff = playerOvr(p) * (p.subbedIn ? 1.10 : 1.0);
     levels[pos] = (levels[pos] || 0) + eff;
     levels.total += eff;
@@ -68,7 +63,7 @@ export function getTeamPowerLevels(team: { players: Player[] }): PowerLevels {
 /** Formation slot counts for selected starters */
 export function getFormationCounts(team: { players: Player[] }): Record<Position, number> {
   const starters = team.players.filter(p => p.selected);
-  const counts: Record<Position, number> = { GK: 0, DEF: 0, MID: 0, STR: 0 };
+  const counts: Record<Position, number> = { GK: 0, DL: 0, DC: 0, DR: 0, ML: 0, MC: 0, MR: 0, ST: 0 };
   for (const p of starters) {
     const pos = (p.assignedPos || p.pos) as Position;
     counts[pos] = (counts[pos] || 0) + 1;
@@ -79,7 +74,7 @@ export function getFormationCounts(team: { players: Player[] }): Record<Position
 /** Formation string like "4-4-2" */
 export function getFormationString(team: { players: Player[] }): string {
   const c = getFormationCounts(team);
-  return `${c.DEF}-${c.MID}-${c.STR}`;
+  return `${c.DL + c.DC + c.DR}-${c.ML + c.MC + c.MR}-${c.ST}`;
 }
 
 /* ================================================================
@@ -201,8 +196,8 @@ export function renderSquad(
   let players: IndexedPlayer[] = pt.players.map((p, i) => ({ ...p, _idx: i }));
 
   if (G.sortByPos) {
-    const order: Record<string, number> = { GK: 0, DEF: 1, MID: 2, STR: 3 };
-    players.sort((a, b) => order[a.pos] - order[b.pos] || b.skill - a.skill);
+    /* Back to front, left to right, best first inside a position */
+    players.sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.skill - a.skill);
   } else {
     players.sort((a, b) => playerOvr(b) - playerOvr(a));
   }
@@ -321,7 +316,6 @@ export function renderSquad(
   </div>`;
 
   /* Position group names for section headers */
-  const posGroupNames: Record<string, string> = { GK: 'Goalkeepers', DEF: 'Defenders', MID: 'Midfielders', STR: 'Strikers' };
   let lastPosGroup: string | null = null;
   let rowIdx = 0;
 
@@ -331,7 +325,7 @@ export function renderSquad(
     if (G.sortByPos && p.pos !== lastPosGroup) {
       const groupCount = players.filter(x => x.pos === p.pos).length;
       h += `<div class="pos-group-header">
-        <span class="pos-group-label">${posGroupNames[p.pos] || p.pos}</span>
+        <span class="pos-group-label">${p.pos}</span>
         <span class="pos-group-count">${groupCount} ${groupCount === 1 ? t(settings, 'player') || 'player' : t(settings, 'players') || 'players'}</span>
       </div>`;
       lastPosGroup = p.pos;

@@ -6,7 +6,8 @@
  */
 
 import type { GameState, Settings, Player, Position } from '../../types';
-import { POS_CSS, POS_DISTANCE, OOP_PENALTY_PER_STEP, FORM_OVR_PCT, RETIREMENT_AGE, SQUAD_MIN } from '../../config';
+import { POS_CSS, FORM_OVR_PCT, RETIREMENT_AGE, SQUAD_MIN, ROLE_SPOTS, ROLE_SPOT_BONUS } from '../../config';
+import { getOopPenalty } from '../../engine/player';
 import { playerAvatar } from '../../utils/helpers';
 import { icon } from '../../assets/icons';
 import { t } from '../../data/i18n';
@@ -18,13 +19,7 @@ import { playerWage } from '../../engine/attributes';
    HELPERS
    ================================================================ */
 
-/** OOP penalty calculation (duplicated here to keep module self-contained) */
-function getOopPenalty(naturalPos: Position, assignedPos: Position | null): number {
-  if (!assignedPos || assignedPos === naturalPos) return 1.0;
-  if (naturalPos === 'GK' || assignedPos === 'GK') return 0;
-  const steps = Math.abs(POS_DISTANCE[naturalPos] - POS_DISTANCE[assignedPos]);
-  return 1.0 - (steps * OOP_PENALTY_PER_STEP);
-}
+/* The out-of-position rule lives in the engine so every screen agrees with the match. */
 
 /** Calculate effective overall rating for a player */
 function playerOvr(p: Player): number {
@@ -116,7 +111,8 @@ export function renderPlayerProfile(G: GameState, settings: Settings): void {
 
   /* Attribute sheet (1.0) */
   h += '<div class="pp-section"><div class="pp-section-title">' + t(settings, 'attrTitle')
-    + (p.role ? ' <span class="badge">' + t(settings, 'role_' + p.role) + '</span>' : '') + '</div>';
+    + (p.role ? ' <span class="badge">' + t(settings, 'role_' + p.role)
+      + ' · +' + Math.round(ROLE_SPOT_BONUS * 100) + '% ' + ROLE_SPOTS[p.role].join('/') + '</span>' : '') + '</div>';
   h += attrBars(p, settings);
   h += '<p class="attr-note">' + t(settings, 'attrNote') + '</p></div>';
 

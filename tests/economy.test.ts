@@ -4,12 +4,15 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  FORMATIONS, POS_ORDER, ROLES_BY_POSITION, ROLE_SPOTS, ROLE_SPOT_BONUS, SQUAD_COMP, lineOf, roleSpotBonus,
   LEAGUE_PRIZE_FLOOR, LEAGUE_PRIZE_TOP, PLAYED_RECOVERY, REST_RECOVERY, REST_STREAK_MULT, SPONSORSHIP_TIERS,
 } from '../src/config';
 import { playerWage, wageAgeFactor } from '../src/engine/attributes';
 import { book, carryOver, emptyLedger, ledgerBalance } from '../src/engine/ledger';
 import { restPlayer } from '../src/engine/match';
-import { makePlayer } from '../src/engine/player';
+import { getOopPenalty, makePlayer } from '../src/engine/player';
+import { autoSelectAI, teamStrength } from '../src/engine/match';
+import { hasOldPositions } from '../src/state/save-manager';
 import { leaguePrize } from '../src/engine/season';
 import { startCareerSeason, takeJob } from '../src/engine/career';
 import { beginCareer } from '../src/engine/week';
@@ -70,6 +73,8 @@ describe('accounts', () => {
     const H = { ledger: old } as unknown as GameState;
     book(H, 'facilities', 150);
     expect(ledgerBalance(H.ledger!)).toBe(250);
+    book(H, 'stadium', 500);
+    expect(ledgerBalance(H.ledger!)).toBe(750);
   });
 
   it('opens the new season accounts with money paid between seasons', () => {
@@ -112,7 +117,7 @@ describe('starting a new career', () => {
 
 describe('stamina recovery', () => {
   it('gives the normal rest for one match out and double from the second in a row', () => {
-    const p = makePlayer('Rested Player', 'MID', 30, 25);
+    const p = makePlayer('Rested Player', 'MC', 30, 25);
     p.stamina = 20;
     restPlayer(p);
     expect(p.stamina).toBe(20 + REST_RECOVERY);
@@ -123,7 +128,7 @@ describe('stamina recovery', () => {
   });
 
   it('never goes above 100', () => {
-    const p = makePlayer('Fresh Player', 'DEF', 30, 25);
+    const p = makePlayer('Fresh Player', 'DC', 30, 25);
     p.stamina = 95;
     restPlayer(p);
     restPlayer(p);
@@ -132,5 +137,72 @@ describe('stamina recovery', () => {
 
   it('rests harder than it recovers after playing', () => {
     expect(REST_RECOVERY).toBeGreaterThan(PLAYED_RECOVERY);
+  });
+});
+
+describe('eight positions', () => {
+  it('puts every position in a line of the team', () => {
+    expect(POS_ORDER.map(lineOf)).toEqual(['GK', 'DEF', 'DEF', 'DEF', 'MID', 'MID', 'MID', 'STR']);
+  });
+
+  it('gives every squad enough natural players for every formation', () => {
+    for (const formation of FORMATIONS) {
+      for (const pos of POS_ORDER) expect(SQUAD_COMP[pos]).toBeGreaterThanOrEqual(formation.slots[pos]);
+    }
+  });
+
+  it('costs a little inside a line, more one line away, and bars two lines away', () => {
+    expect(getOopPenalty('DL', 'DC')).toBe(0.95);
+    expect(getOopPenalty('ML', 'MR')).toBe(0.95);
+    expect(getOopPenalty('DR', 'MR')).toBe(0.9);
+    expect(getOopPenalty('DC', 'ST')).toBe(0);
+    expect(getOopPenalty('GK', 'DC')).toBe(0);
+  });
+
+  it('fields the formation asked for, slot by slot', () => {
+    initNewGame();
+    const team = liveGame.teams[0];
+    team.aiFormation = FORMATIONS.findIndex(f => f.label === '4-4-2');
+    autoSelectAI(team, -1);
+    const fielded = team.players.filter(p => p.selected).map(p => p.assignedPos);
+    for (const pos of POS_ORDER) {
+      expect(fielded.filter(p => p === pos)).toHaveLength(FORMATIONS[team.aiFormation].slots[pos]);
+    }
+  });
+
+  it('refuses a save from before the eight positions', () => {
+    const old = { teams: [{ players: [{ pos: 'DEF' }] }] } as unknown as Partial<GameState>;
+    expect(hasOldPositions(old)).toBe(true);
+    initNewGame();
+    expect(hasOldPositions(liveGame)).toBe(false);
+  });
+});
+
+describe('specializations', () => {
+  it('pay only in the right spots', () => {
+    expect(roleSpotBonus('playmaker', 'MC')).toBe(ROLE_SPOT_BONUS);
+    expect(roleSpotBonus('playmaker', 'ML')).toBe(0);
+    expect(roleSpotBonus('targetMan', 'ST')).toBe(ROLE_SPOT_BONUS);
+    expect(roleSpotBonus('targetMan', 'MC')).toBe(0);
+    expect(roleSpotBonus(null, 'MC')).toBe(0);
+    expect(roleSpotBonus(undefined, 'MC')).toBe(0);
+  });
+
+  it('are only handed to players whose own position is a right spot', () => {
+    for (const pos of POS_ORDER) {
+      for (const role of ROLES_BY_POSITION[pos]) {
+        if (role) expect(ROLE_SPOTS[role]).toContain(pos);
+      }
+    }
+  });
+
+  it('make a side of specialists stronger than the same side without them', () => {
+    initNewGame();
+    const team = liveGame.teams[0];
+    autoSelectAI(team, -1);
+    for (const p of team.players) { p.role = null; p.onFire = false; }
+    const plain = teamStrength(team);
+    for (const p of team.players) p.role = ROLES_BY_POSITION[p.pos].find(r => r) ?? null;
+    expect(teamStrength(team)).toBeGreaterThan(plain);
   });
 });

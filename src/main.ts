@@ -708,7 +708,7 @@ function applySquadRules(state: GameState): void {
       const selectedSet = new Set(pt.players.filter(p => p.selected).map((_, i) => i));
 
       /* For each position that needs filling */
-      for (const pos of ['GK', 'DEF', 'MID', 'STR'] as const) {
+      for (const pos of POS_ORDER) {
         const currentInPos = pt.players.filter(p => p.selected && (p.assignedPos || p.pos) === pos).length;
         const needed = formation.slots[pos] - currentInPos;
         if (needed <= 0) continue;
@@ -977,13 +977,13 @@ function togglePlayer(idx: number, event?: Event): void {
  * Change a player's assigned tactical position.
  *
  * @param idx    - Index into the player team's roster.
- * @param newPos - The new position string ('GK', 'DEF', 'MID', 'STR').
+ * @param newPos - The new position code (one of `POS_ORDER`).
  */
 function changePos(idx: number, newPos: string): void {
   const pt = G.teams[G.playerTeamId!];
   if (!pt || !pt.players[idx]) return;
 
-  pt.players[idx].assignedPos = newPos as 'GK' | 'DEF' | 'MID' | 'STR';
+  pt.players[idx].assignedPos = newPos as Position;
   saveGame();
   wrappedRenderSquad();
   updatePlayBtn();

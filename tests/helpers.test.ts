@@ -103,7 +103,7 @@ describe('pick()', () => {
   });
 
   it('works with typed arrays (readonly)', () => {
-    const positions = ['GK', 'DEF', 'MID', 'STR'] as const;
+    const positions = ['GK', 'DC', 'MC', 'ST'] as const;
     const result = pick(positions);
     expect(positions).toContain(result);
   });

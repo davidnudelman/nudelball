@@ -101,31 +101,31 @@ export function renderHelp(_settings: Settings): void {
       `,
     },
     {
-      title: 'Player Roles',
+      title: 'Specializations',
       content: `
-        <p>Each player can have a <b>role</b> that provides a synergy bonus when paired with the right tactic:</p>
+        <p>Some players have a <b>specialization</b>. Play him in one of his right spots and he performs <b>5% better</b>. Anywhere else he is an ordinary player.</p>
         <table class="help-shortcuts-table" style="font-size:.82rem;margin:8px 0">
-          <thead><tr><th>Role</th><th>Positions</th><th>Best Tactic</th><th>Bonus</th></tr></thead>
+          <thead><tr><th>Specialization</th><th>Right spots</th><th>Strong at</th></tr></thead>
           <tbody>
-            <tr><td>Target Man</td><td>STR</td><td>Attack</td><td>+5%</td></tr>
-            <tr><td>Speedster</td><td>STR</td><td>Counter</td><td>+5%</td></tr>
-            <tr><td>Ball Winner</td><td>DEF, MID</td><td>Defensive</td><td>+4%</td></tr>
-            <tr><td>Playmaker</td><td>MID</td><td>Balanced</td><td>+3%</td></tr>
-            <tr><td>Creator</td><td>MID, STR</td><td>Attack</td><td>+3%</td></tr>
-            <tr><td>Anchor</td><td>DEF, GK</td><td>Defensive</td><td>+3%</td></tr>
+            <tr><td>Playmaker</td><td>MC</td><td>Passing, control</td></tr>
+            <tr><td>Creator</td><td>ML, MR</td><td>Control, passing</td></tr>
+            <tr><td>Ball Winner</td><td>DC, MC</td><td>Tackling, aggression</td></tr>
+            <tr><td>Anchor</td><td>GK, DC</td><td>Work rate, heading</td></tr>
+            <tr><td>Target Man</td><td>ST</td><td>Heading, finishing</td></tr>
+            <tr><td>Speedster</td><td>DL, DR, ML, MR, ST</td><td>Speed</td></tr>
           </tbody>
         </table>
-        <p>Synergy bonuses stack fill your squad with roles that match your tactic for maximum impact!</p>
       `,
     },
     {
       title: 'Formations & Tactics',
       content: `
-        <p><b>Formations</b> determine how many players play in each position (DEF/MID/STR). Assigning a player out of position (OOP) gives a <b>-10% penalty</b>:</p>
+        <p><b>Formations</b> set how many players play in each of the eight positions: GK, DL, DC, DR, ML, MC, MR and ST. A 4-4-2 is DL, two DC, DR, ML, two MC, MR and two ST. Playing a man out of position costs him:</p>
         <ul>
-          <li>DEF MID or MID STR: -10% (1 step)</li>
-          <li>DEF STR or STR DEF: cannot play (2 steps)</li>
-          <li>GK is locked cannot play outfield</li>
+          <li>Another spot in his own line (DL at DC, ML at MR): -5%</li>
+          <li>One line away (defender in midfield, midfielder up front): -10%</li>
+          <li>Two lines away (defender up front): cannot play</li>
+          <li>GK is locked and cannot play outfield</li>
         </ul>
         <p><b>Team instructions</b> sit above your squad list. Five sliders shape how the eleven plays:</p>
         <ul>

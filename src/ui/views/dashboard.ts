@@ -150,24 +150,7 @@ export function renderDashboard(
   if (tc && tcc) {
     if (pt.trophies && pt.trophies.length) {
       tc.style.display = '';
-      let h = '<div class="trophy-shelf">';
-      for (const tr of pt.trophies) {
-        const tCls =
-          tr.type === 'cup' ? 'trophy trophy-gold trophy-cup' :
-          tr.type === 'gold_trophy' ? 'trophy trophy-gold' :
-          tr.type === 'silver_trophy' ? 'trophy trophy-silver' :
-          tr.type === 'gold_medal' ? 'trophy trophy-gold-medal' :
-          'trophy trophy-silver-medal';
-        const tIcon = tr.type.includes('trophy') || tr.type === 'cup' ? icon('trophy', 28) : icon('medal', 28);
-        const tTitle =
-          tr.type === 'cup' ? `${t(settings, 'cupWinner')} ${t(settings, 'season')} ${tr.season}` :
-          tr.type === 'gold_trophy' ? `${t(settings, 'div1Champion')} ${t(settings, 'season')} ${tr.season}` :
-          tr.type === 'silver_trophy' ? `${t(settings, 'div1RunnerUp')} ${t(settings, 'season')} ${tr.season}` :
-          tr.type === 'gold_medal' ? `${t(settings, 'div2Champion')} ${t(settings, 'season')} ${tr.season}` :
-          `${t(settings, 'div2RunnerUp')} ${t(settings, 'season')} ${tr.season}`;
-        h += `<span class="${tCls}" title="${tTitle}">${tIcon}</span>`;
-      }
-      h += '</div>';
+      const h = trophyShelfHtml(pt, settings);
       tcc.innerHTML = h;
     } else {
       tc.style.display = 'none';
@@ -220,7 +203,7 @@ export function renderDashboard(
           if (pm.motm) {
             const motmTeam = pm.motmTeamId != null ? G.teams[pm.motmTeamId] : null;
             motmHTML = `<div class="motm-banner">` +
-              `<span class="inline-icon">${icon('star', 14)}</span> <b>Man of the Match:</b> ${pm.motm}${motmTeam ? ` (${teamLabel(motmTeam)})` : ''}</div>`;
+              `<span class="inline-icon">${icon('star', 14)}</span> <b>${t(settings, 'rcMotm')}:</b> ${pm.motm}${motmTeam ? ` (${teamLabel(motmTeam)})` : ''}</div>`;
           }
 
           lr.innerHTML = `<div class="result-banner result-${resultKey}"><h3 style="color:${rc}">${t(settings, 'week')} ${prevWeek} — ${resultLabel}</h3>` +
@@ -302,10 +285,10 @@ export function renderDashboard(
             }
 
             insightsHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;font-size:.8rem;margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">`;
-            insightsHTML += `<span><span class="inline-icon">${icon('trophy', 12)}</span> League: <b>${oppPos ? ordinal(oppPos) : '?'}</b> <span style="color:var(--text-dim)">(You: ${ptPos ? ordinal(ptPos) : '?'})</span></span>`;
-            insightsHTML += `<span>Record: <b>${oppSt.w}W ${oppSt.d}D ${oppSt.l}L</b></span>`;
+            insightsHTML += `<span><span class="inline-icon">${icon('trophy', 12)}</span> ${t(settings, 'scLeague')}: <b>${oppPos ? ordinal(oppPos) : '?'}</b> <span style="color:var(--text-dim)">(${t(settings, 'scYou')}: ${ptPos ? ordinal(ptPos) : '?'})</span></span>`;
+            insightsHTML += `<span>${t(settings, 'scRecord')}: <b>${oppSt.w}W ${oppSt.d}D ${oppSt.l}L</b></span>`;
             insightsHTML += `<span>GD: <b>${(oppSt.gf - oppSt.ga) >= 0 ? '+' : ''}${oppSt.gf - oppSt.ga}</b></span>`;
-            if (recentForm) insightsHTML += `<span>Form: ${recentForm}</span>`;
+            if (recentForm) insightsHTML += `<span>${t(settings, 'scForm')}: ${recentForm}</span>`;
             if (h2hW + h2hD + h2hL > 0) {
               insightsHTML += `<span>H2H: <b style="color:var(--green)">${h2hW}W</b> ${h2hD}D <b style="color:var(--red)">${h2hL}L</b></span>`;
             }
@@ -344,7 +327,7 @@ export function renderDashboard(
         const opp = G.teams[oppId];
         if (opp) {
           const oppForm = opp.seasonStats.w - opp.seasonStats.l;
-          const formStr = oppForm > 2 ? 'Hot streak' : oppForm < -2 ? 'Cold streak' : 'Steady';
+          const formStr = oppForm > 2 ? t(settings, 'scHot') : oppForm < -2 ? t(settings, 'scCold') : t(settings, 'scSteady');
           const formColor = oppForm > 2 ? 'var(--red)' : oppForm < -2 ? 'var(--green)' : 'var(--text-dim)';
           const oppFormation = FORMATIONS[opp.aiFormation]?.label || '4-4-2';
           const bestPlayer = [...opp.players].sort((a, b) => b.skill - a.skill)[0];
@@ -352,15 +335,15 @@ export function renderDashboard(
           scoutHtml += `<div class="card" style="margin-top:8px">`;
           scoutHtml += `<div class="card-title"><span class="title-icon">${icon('radar', 18)}</span> ${t(settings, 'scoutReport')} — ${teamLabel(opp)}</div>`;
           scoutHtml += `<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:.82rem;padding:4px 0">`;
-          scoutHtml += `<span>Form: <b style="color:${formColor}">${formStr}</b></span>`;
-          scoutHtml += `<span>Formation: <b>${oppFormation}</b></span>`;
-          scoutHtml += `<span>Record: ${opp.seasonStats.w}W ${opp.seasonStats.d}D ${opp.seasonStats.l}L</span>`;
+          scoutHtml += `<span>${t(settings, 'scForm')}: <b style="color:${formColor}">${formStr}</b></span>`;
+          scoutHtml += `<span>${t(settings, 'scFormation')}: <b>${oppFormation}</b></span>`;
+          scoutHtml += `<span>${t(settings, 'scRecord')}: ${opp.seasonStats.w}W ${opp.seasonStats.d}D ${opp.seasonStats.l}L</span>`;
           if (bestPlayer) {
-            scoutHtml += `<span>Key Player: <b>${bestPlayer.name}</b> (${bestPlayer.pos}, ${bestPlayer.skill})</span>`;
+            scoutHtml += `<span>${t(settings, 'scKeyPlayer')}: <b>${bestPlayer.name}</b> (${bestPlayer.pos}, ${bestPlayer.skill})</span>`;
           }
           const oppMorale = opp.morale ?? 0;
           if (oppMorale !== 0) {
-            scoutHtml += `<span>Morale: ${oppMorale > 0 ? '+' : ''}${oppMorale}</span>`;
+            scoutHtml += `<span>${t(settings, 'scMorale')}: ${oppMorale > 0 ? '+' : ''}${oppMorale}</span>`;
           }
           scoutHtml += `</div></div>`;
         }
@@ -391,6 +374,32 @@ export function renderDashboard(
   }
 
   if (G.sacked) hideClubCards();
+}
+
+/**
+ * The club's honours as a row of trophies and medals. One renderer for
+ * the dashboard and the season recap, so a cup win reads the same on both.
+ *
+ * @param team     - The club whose honours to show
+ * @param settings - User settings (for the tooltips)
+ */
+function trophyShelfHtml(team: Team, settings: Settings): string {
+  const items = team.trophies.map((tr) => {
+    const cls =
+      tr.type === 'cup' ? 'trophy trophy-gold trophy-cup' :
+      tr.type === 'gold_trophy' ? 'trophy trophy-gold' :
+      tr.type === 'silver_trophy' ? 'trophy trophy-silver' :
+      tr.type === 'gold_medal' ? 'trophy trophy-gold-medal' :
+      'trophy trophy-silver-medal';
+    const honour =
+      tr.type === 'cup' ? 'cupWinner' :
+      tr.type === 'gold_trophy' ? 'div1Champion' :
+      tr.type === 'silver_trophy' ? 'div1RunnerUp' :
+      tr.type === 'gold_medal' ? 'div2Champion' : 'div2RunnerUp';
+    const art = tr.type.includes('trophy') || tr.type === 'cup' ? icon('trophy', 28) : icon('medal', 28);
+    return `<span class="${cls}" title="${t(settings, honour)} ${t(settings, 'season')} ${tr.season}">${art}</span>`;
+  });
+  return `<div class="trophy-shelf">${items.join('')}</div>`;
 }
 
 /**
@@ -435,7 +444,7 @@ function renderSeasonRecap(
   h += `<div class="card recap-hero">`;
   h += `<div class="recap-hero-icon">${icon('trophy', 40)}</div>`;
   h += `<h2 style="font-family:'Oswald';color:var(--accent);margin:0 0 8px">${t(settings, 'seasonComplete', { season: recap.season })}</h2>`;
-  h += `<div style="font-size:.88rem;color:var(--text-dim)">Review the season results before starting Season ${recap.season + 1}</div>`;
+  h += `<div style="font-size:.88rem;color:var(--text-dim)">${t(settings, 'rcReview', { season: recap.season + 1 })}</div>`;
   h += `</div>`;
 
   /* ---- The board's verdict and the cup (1.0) ---- */
@@ -457,8 +466,8 @@ function renderSeasonRecap(
     const scorerTeam = G.teams[top.teamId];
     h += `<div class="card" style="text-align:center;padding:14px;margin-bottom:12px">`;
     h += `<div class="recap-sub-icon">${icon('ball', 26)}</div>`;
-    h += `<div style="font-family:'Oswald';font-size:.85rem;text-transform:uppercase;letter-spacing:.5px;color:var(--text-dim);margin-bottom:4px">Top Goal Scorer</div>`;
-    h += `<div style="font-weight:700;font-size:1rem">${top.name} <span style="color:var(--accent)">(${top.goals} goals)</span></div>`;
+    h += `<div style="font-family:'Oswald';font-size:.85rem;text-transform:uppercase;letter-spacing:.5px;color:var(--text-dim);margin-bottom:4px">${t(settings, 'rcTopScorer')}</div>`;
+    h += `<div style="font-weight:700;font-size:1rem">${top.name} <span style="color:var(--accent)">(${t(settings, 'rcGoals', { count: top.goals })})</span></div>`;
     if (scorerTeam) h += `<div style="margin-top:2px">${teamLabel(scorerTeam)}</div>`;
     h += `</div>`;
   }
@@ -467,11 +476,11 @@ function renderSeasonRecap(
   const latestHistory = G.seasonHistory?.[G.seasonHistory.length - 1];
   if (latestHistory) {
     h += `<div class="card" style="padding:14px;margin-bottom:12px">`;
-    h += `<div style="font-family:'Oswald';font-size:.9rem;text-transform:uppercase;letter-spacing:.5px;color:var(--text-dim);margin-bottom:10px;text-align:center">League Results</div>`;
+    h += `<div style="font-family:'Oswald';font-size:.9rem;text-transform:uppercase;letter-spacing:.5px;color:var(--text-dim);margin-bottom:10px;text-align:center">${t(settings, 'rcLeagueResults')}</div>`;
 
     const historyRows: Array<{ divLabel: string; champ: string | null; runner: string | null }> = [
-      { divLabel: 'Division 1', champ: latestHistory.div1Champion?.name ?? null, runner: latestHistory.div1RunnerUp?.name ?? null },
-      { divLabel: 'Division 2', champ: latestHistory.div2Champion?.name ?? null, runner: latestHistory.div2RunnerUp?.name ?? null },
+      { divLabel: `${t(settings, 'division')} 1`, champ: latestHistory.div1Champion?.name ?? null, runner: latestHistory.div1RunnerUp?.name ?? null },
+      { divLabel: `${t(settings, 'division')} 2`, champ: latestHistory.div2Champion?.name ?? null, runner: latestHistory.div2RunnerUp?.name ?? null },
     ];
     for (const row of historyRows) {
       if (!row.champ) continue;
@@ -508,9 +517,8 @@ function renderSeasonRecap(
         : a.type === 'bestYoung' ? t(settings, 'bestYoungAward')
         : a.type === 'mvp' ? 'MVP'
         : a.type;
-      const detail = a.type === 'goldenBoot' ? `${a.value} goals`
-        : a.type === 'bestYoung' ? `${a.value} goals, Youth`
-        : `${a.value} goals`;
+      const goalsText = t(settings, 'rcGoals', { count: a.value });
+      const detail = a.type === 'bestYoung' ? `${goalsText}, ${t(settings, 'rcYouth')}` : goalsText;
       h += `<div class="award-card">`;
       h += `<div class="award-icon">${awIcon}</div>`;
       h += `<div class="award-label">${typeLabel}</div>`;
@@ -530,28 +538,28 @@ function renderSeasonRecap(
     /* Determine player's promotion/relegation fate from stored moves */
     let fateIcon = icon('check', 16);
     let fateCls = 'fate-retained';
-    let fateText = 'Retained';
+    let fateText = t(settings, 'rcRetained');
     const playerMove = recap.moves.find(m => m.teamId === G.playerTeamId);
     if (playerMove) {
       if (playerMove.type === 'promote') {
         fateIcon = icon('arrowUp', 16);
         fateCls = 'fate-promote';
-        fateText = `Promoted to Division ${playerMove.to}`;
+        fateText = t(settings, 'rcPromoted', { div: playerMove.to });
       } else if (playerMove.type === 'relegate') {
         fateIcon = icon('arrowDown', 16);
         fateCls = 'fate-relegate';
-        fateText = `Relegated to Division ${playerMove.to}`;
+        fateText = t(settings, 'rcRelegated', { div: playerMove.to });
       } else if (playerMove.type === 'out') {
         fateIcon = icon('close', 16);
         fateCls = 'fate-out';
-        fateText = 'Exited the league';
+        fateText = t(settings, 'rcExited');
       }
     }
 
     h += `<div class="card" style="padding:14px;margin-bottom:12px;border-left:3px solid var(--accent)">`;
-    h += `<div style="font-family:'Oswald';font-size:.9rem;text-transform:uppercase;letter-spacing:.5px;color:var(--text-dim);margin-bottom:10px">Your Season — ${teamLabel(pt)}</div>`;
+    h += `<div style="font-family:'Oswald';font-size:.9rem;text-transform:uppercase;letter-spacing:.5px;color:var(--text-dim);margin-bottom:10px">${t(settings, 'rcYourSeason')} — ${teamLabel(pt)}</div>`;
     h += `<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:10px">`;
-    h += `<div class="stat-badge"><span class="sb-value">${st.pts}</span><span class="sb-label">Points</span></div>`;
+    h += `<div class="stat-badge"><span class="sb-value">${st.pts}</span><span class="sb-label">${t(settings, 'rcPoints')}</span></div>`;
     h += `<div class="stat-badge"><span class="sb-value">${st.w}-${st.d}-${st.l}</span><span class="sb-label">W-D-L</span></div>`;
     h += `<div class="stat-badge"><span class="sb-value">${st.gf}-${st.ga}</span><span class="sb-label">GF-GA</span></div>`;
     h += `<div class="stat-badge"><span class="sb-value">${gd >= 0 ? '+' : ''}${gd}</span><span class="sb-label">GD</span></div>`;
@@ -560,8 +568,8 @@ function renderSeasonRecap(
     if (recap.playerTotalCash > 0) {
       /* Say where the money came from: the league prize is most of it. */
       const leaguePrize = recap.financialAwards.find(fa => fa.teamId === G.playerTeamId && fa.type === 'leaguePrize');
-      const prizeNote = leaguePrize ? ` <span style="color:var(--text-dim)">(league prize $${leaguePrize.amount.toLocaleString()})</span>` : '';
-      h += `<div class="season-earnings"><span class="inline-icon">${icon('money', 14)}</span> Prize money: $${recap.playerTotalCash.toLocaleString()}${prizeNote}</div>`;
+      const prizeNote = leaguePrize ? ` <span style="color:var(--text-dim)">(${t(settings, 'rcLeaguePrize', { amount: '$' + leaguePrize.amount.toLocaleString() })})</span>` : '';
+      h += `<div class="season-earnings"><span class="inline-icon">${icon('money', 14)}</span> ${t(settings, 'rcPrizeMoney')}: $${recap.playerTotalCash.toLocaleString()}${prizeNote}</div>`;
     }
     h += `</div>`;
   }
@@ -581,22 +589,7 @@ function renderSeasonRecap(
   if (tc && tcc && pt) {
     if (pt.trophies && pt.trophies.length) {
       tc.style.display = '';
-      let tHTML = '<div class="trophy-shelf">';
-      for (const tr of pt.trophies) {
-        const tCls =
-          tr.type === 'gold_trophy' ? 'trophy trophy-gold' :
-          tr.type === 'silver_trophy' ? 'trophy trophy-silver' :
-          tr.type === 'gold_medal' ? 'trophy trophy-gold-medal' :
-          'trophy trophy-silver-medal';
-        const tIcon = tr.type.includes('trophy') ? icon('trophy', 28) : icon('medal', 28);
-        const tTitle =
-          tr.type === 'gold_trophy' ? `${t(settings, 'div1Champion')} ${t(settings, 'season')} ${tr.season}` :
-          tr.type === 'silver_trophy' ? `${t(settings, 'div1RunnerUp')} ${t(settings, 'season')} ${tr.season}` :
-          tr.type === 'gold_medal' ? `${t(settings, 'div2Champion')} ${t(settings, 'season')} ${tr.season}` :
-          `${t(settings, 'div2RunnerUp')} ${t(settings, 'season')} ${tr.season}`;
-        tHTML += `<span class="${tCls}" title="${tTitle}">${tIcon}</span>`;
-      }
-      tHTML += '</div>';
+      const tHTML = trophyShelfHtml(pt, settings);
       tcc.innerHTML = tHTML;
     } else {
       tc.style.display = 'none';

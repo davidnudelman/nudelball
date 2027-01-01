@@ -114,7 +114,7 @@ const buildGameState = (teamCount: number = 32, playerTeamId: number | null = 0)
 describe('generateFreeAgent()', () => {
   it('creates a free agent with valid position', () => {
     const fa = generateFreeAgent();
-    expect(['GK', 'DEF', 'MID', 'STR']).toContain(fa.pos);
+    expect(['GK', 'DL', 'DC', 'DR', 'ML', 'MC', 'MR', 'ST']).toContain(fa.pos);
   });
 
   it('creates a free agent with stamina 100', () => {
@@ -170,7 +170,7 @@ describe('generateSeasonFreeAgents()', () => {
 
   it('free agents have valid positions', () => {
     generateSeasonFreeAgents(G);
-    const validPositions = ['GK', 'DEF', 'MID', 'STR'];
+    const validPositions = ['GK', 'DL', 'DC', 'DR', 'ML', 'MC', 'MR', 'ST'];
     for (const fa of G.freeAgents) {
       expect(validPositions).toContain(fa.pos);
     }
@@ -248,11 +248,28 @@ describe('playerMarketValue()', () => {
     expect(mid).toBeGreaterThan(low);
   });
 
-  it('is rounded to the nearest 50', () => {
+  it('is rounded to the nearest 500', () => {
     for (let skill = 1; skill <= 50; skill++) {
       const val = playerMarketValue({ skill });
-      expect(val % 50).toBe(0);
+      expect(val % 500).toBe(0);
     }
+  });
+
+  it('charges the anchor fee for an average player in his prime', () => {
+    expect(playerMarketValue({ skill: 30, age: 25 })).toBe(25000);
+  });
+
+  it('grows by the same share for every skill point', () => {
+    /* Ten points up is 1.11^10, about 2.84 times the fee, wherever you start. */
+    const ratio = (from: number): number => playerMarketValue({ skill: from + 10, age: 25 }) / playerMarketValue({ skill: from, age: 25 });
+    for (const from of [30, 35, 40]) expect(ratio(from)).toBeCloseTo(2.84, 1);
+  });
+
+  it('charges more for youth and less for veterans', () => {
+    const at = (age: number): number => playerMarketValue({ skill: 35, age });
+    expect(at(20)).toBeGreaterThan(at(25));
+    expect(at(30)).toBeLessThan(at(25));
+    expect(at(33)).toBeLessThan(at(30));
   });
 });
 
@@ -398,7 +415,7 @@ describe('signPlayer()', () => {
   it('fails when squad is at maximum capacity', () => {
     /* Add players until at SQUAD_MAX */
     while (G.teams[0].players.length < SQUAD_MAX) {
-      G.teams[0].players.push(makePlayer('Extra', 'MID', 20, 25));
+      G.teams[0].players.push(makePlayer('Extra', 'MC', 20, 25));
     }
     expect(signPlayer(G, 0)).toBe(false);
   });
@@ -495,7 +512,7 @@ describe('buyFromTeam()', () => {
 
   it('fails if buyer squad is at SQUAD_MAX', () => {
     while (G.teams[0].players.length < SQUAD_MAX) {
-      G.teams[0].players.push(makePlayer('Extra', 'MID', 20, 25));
+      G.teams[0].players.push(makePlayer('Extra', 'MC', 20, 25));
     }
     expect(buyFromTeam(G, 0, 1, 0, 500)).toBe(false);
   });

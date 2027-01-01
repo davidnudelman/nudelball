@@ -24,8 +24,7 @@ import type {
   TeamData,
   WaitingTeam,
   TeamTalkId,
-  TeamTalkOption,
-} from './types';
+  TeamTalkOption, Line } from './types';
 
 /* ================================================================
    VERSION & PERSISTENCE KEYS
@@ -198,48 +197,54 @@ export const WAITING_TEAMS_DATA: readonly WaitingTeam[] = [
    ================================================================ */
 
 /** Canonical position ordering for display and sorting */
-export const POS_ORDER: readonly Position[] = ['GK', 'DEF', 'MID', 'STR'] as const;
+export const POS_ORDER: readonly Position[] = ['GK', 'DL', 'DC', 'DR', 'ML', 'MC', 'MR', 'ST'] as const;
+
+/** Which line of the team each position plays in. */
+export const POS_LINE: Readonly<Record<Position, Line>> = {
+  GK: 'GK', DL: 'DEF', DC: 'DEF', DR: 'DEF', ML: 'MID', MC: 'MID', MR: 'MID', ST: 'STR',
+} as const;
+
+/**
+ * The line a position belongs to.
+ *
+ * @param pos - Any position
+ */
+export const lineOf = (pos: Position): Line => POS_LINE[pos];
+
+/**
+ * Spread a per-line table over every position in that line.
+ *
+ * @param byLine - One value per line
+ * @returns The same values keyed by position
+ */
+export const perPosition = <T>(byLine: Readonly<Record<Line, T>>): Record<Position, T> =>
+  Object.fromEntries(POS_ORDER.map(pos => [pos, byLine[POS_LINE[pos]]])) as Record<Position, T>;
 
 /** CSS class suffix for each position (used for colour-coding badges) */
-export const POS_CSS: Readonly<Record<Position, string>> = {
-  GK: 'gk',
-  DEF: 'def',
-  MID: 'mid',
-  STR: 'str',
-} as const;
+export const POS_CSS: Readonly<Record<Position, string>> = perPosition({ GK: 'gk', DEF: 'def', MID: 'mid', STR: 'str' });
 
 /**
  * Numeric distance for each position — used to calculate out-of-position penalty.
  * The penalty is proportional to the absolute difference between two positions.
  */
-export const POS_DISTANCE: Readonly<Record<Position, number>> = {
-  GK: 0,
-  DEF: 1,
-  MID: 2,
-  STR: 3,
-} as const;
+export const POS_DISTANCE: Readonly<Record<Position, number>> = perPosition({ GK: 0, DEF: 1, MID: 2, STR: 3 });
+
+/** Share of his rating a player keeps in another position of his own line (a left back at centre back). */
+export const OOP_SAME_LINE = 0.95;
 
 /** Effective rating loss per position-step away from natural position (15%) */
 export const OOP_PENALTY_PER_STEP = 0.15;
 
 /** Default squad composition: how many of each position are generated for a new team */
 export const SQUAD_COMP: Readonly<Record<Position, number>> = {
-  GK: 2,
-  DEF: 7,
-  MID: 7,
-  STR: 6,
+  GK: 2, DL: 2, DC: 4, DR: 2, ML: 2, MC: 4, MR: 2, ST: 4,
 } as const;
 
 /**
  * Position-based goal scoring likelihood weights.
  * Strikers score most, goalkeepers almost never.
  */
-export const GOAL_POS_WEIGHT: Readonly<Record<Position, number>> = {
-  STR: 50,
-  MID: 35,
-  DEF: 14.95,
-  GK: 0.05,
-} as const;
+export const GOAL_POS_WEIGHT: Readonly<Record<Position, number>> = perPosition({ STR: 50, MID: 35, DEF: 14.95, GK: 0.05 });
 
 /* ================================================================
    FORMATIONS
@@ -249,15 +254,19 @@ export const GOAL_POS_WEIGHT: Readonly<Record<Position, number>> = {
  * All available formations.
  * Each must satisfy the baseline: >=3 DEF, >=3 MID, >=1 STR.
  */
+/** Build a formation's slots: positions left out field nobody. */
+const shape = (slots: Partial<Record<Position, number>>): Record<Position, number> =>
+  ({ GK: 1, DL: 0, DC: 0, DR: 0, ML: 0, MC: 0, MR: 0, ST: 0, ...slots });
+
 export const FORMATIONS: readonly Formation[] = [
-  { label: '3-3-4', slots: { GK: 1, DEF: 3, MID: 3, STR: 4 } }, // Ultra-attacking
-  { label: '3-4-3', slots: { GK: 1, DEF: 3, MID: 4, STR: 3 } }, // Attacking
-  { label: '3-5-2', slots: { GK: 1, DEF: 3, MID: 5, STR: 2 } }, // Midfield control
-  { label: '4-3-3', slots: { GK: 1, DEF: 4, MID: 3, STR: 3 } }, // Wide attacking
-  { label: '4-4-2', slots: { GK: 1, DEF: 4, MID: 4, STR: 2 } }, // Classic balanced
-  { label: '4-5-1', slots: { GK: 1, DEF: 4, MID: 5, STR: 1 } }, // Defensive midfield
-  { label: '5-3-2', slots: { GK: 1, DEF: 5, MID: 3, STR: 2 } }, // Solid defence
-  { label: '5-4-1', slots: { GK: 1, DEF: 5, MID: 4, STR: 1 } }, // Ultra-defensive
+  { label: '3-3-4', slots: shape({ DC: 3, ML: 1, MC: 1, MR: 1, ST: 4 }) }, // Ultra-attacking
+  { label: '3-4-3', slots: shape({ DC: 3, ML: 1, MC: 2, MR: 1, ST: 3 }) }, // Attacking
+  { label: '3-5-2', slots: shape({ DC: 3, ML: 1, MC: 3, MR: 1, ST: 2 }) }, // Midfield control
+  { label: '4-3-3', slots: shape({ DL: 1, DC: 2, DR: 1, MC: 3, ST: 3 }) }, // Narrow midfield, three up
+  { label: '4-4-2', slots: shape({ DL: 1, DC: 2, DR: 1, ML: 1, MC: 2, MR: 1, ST: 2 }) }, // Classic balanced
+  { label: '4-5-1', slots: shape({ DL: 1, DC: 2, DR: 1, ML: 1, MC: 3, MR: 1, ST: 1 }) }, // Defensive midfield
+  { label: '5-3-2', slots: shape({ DL: 1, DC: 3, DR: 1, MC: 3, ST: 2 }) }, // Solid defence
+  { label: '5-4-1', slots: shape({ DL: 1, DC: 3, DR: 1, ML: 1, MC: 2, MR: 1, ST: 1 }) }, // Ultra-defensive
 ] as const;
 
 /** Default formation index — 4-4-2 (classic balanced) */
@@ -411,20 +420,20 @@ export const DIV_DRAW_BONUS: Readonly<Record<number, number>> = {
 
 /** Prize money awarded at season end for various achievements */
 export const PRIZE_MONEY: Readonly<PrizeMoney> = {
-  div1Champion: 500,
-  div1RunnerUp: 100,
-  promotionBonus: 2500,
-  avoidRelegation: 500,
-  relegation: 250,
+  div1Champion: 3000,
+  div1RunnerUp: 600,
+  promotionBonus: 15000,
+  avoidRelegation: 3000,
+  relegation: 1500,
 } as const;
 
 /** One-time payment to relegated teams to cushion the financial blow */
-export const PARACHUTE_PAYMENT = 1500;
+export const PARACHUTE_PAYMENT = 9000;
 
 /** Solidarity payments: top Div 1 teams pay, distributed to Div 3-4 teams */
 export const SOLIDARITY_PAYMENT: Readonly<SolidarityPayment> = {
-  min: 500,
-  max: 1000,
+  min: 3000,
+  max: 6000,
 } as const;
 
 /** Target squad size for AI teams by division (AI will buy/sell to reach this) */
@@ -440,10 +449,10 @@ export const AI_TARGET_SQUAD: Readonly<Record<number, number>> = {
    ================================================================ */
 
 /** Starting budget for every team at game initialization */
-export const STARTING_BUDGET = 10000;
+export const STARTING_BUDGET = 80000;
 
 /** 1.0: opening bank balance by division (bigger clubs start richer). */
-export const STARTING_BUDGET_BY_DIV: Readonly<Record<number, number>> = { 1: 8000, 2: 6000, 3: 4000, 4: 3000 } as const;
+export const STARTING_BUDGET_BY_DIV: Readonly<Record<number, number>> = { 1: 64000, 2: 48000, 3: 32000, 4: 24000 } as const;
 
 /** Number of free agents generated fresh each season */
 export const FREE_AGENTS_PER_SEASON = 24;
@@ -586,23 +595,43 @@ export const MORALE_STRENGTH_PCT = 0.005;
    PLAYER ROLES (#5)
    ================================================================ */
 
-/** Available player roles by position */
+/** Specializations a player of each position can be born with. */
 export const ROLES_BY_POSITION: Readonly<Record<Position, readonly PlayerRole[]>> = {
   GK: ['anchor', null],
-  DEF: ['ballWinner', 'anchor', null],
-  MID: ['playmaker', 'creator', 'ballWinner', null],
-  STR: ['targetMan', 'speedster', 'creator', null],
+  DC: ['ballWinner', 'anchor', null],
+  DL: ['speedster', null],
+  DR: ['speedster', null],
+  MC: ['playmaker', 'ballWinner', null],
+  ML: ['speedster', 'creator', null],
+  MR: ['speedster', 'creator', null],
+  ST: ['targetMan', 'speedster', null],
 } as const;
 
-/** Tactic-role synergy bonuses (fractional, e.g. 0.03 = +3%) */
-export const ROLE_TACTIC_SYNERGY: Readonly<Partial<Record<PlayerRole & string, Partial<Record<TacticId, number>>>>> = {
-  playmaker: { balanced: 0.03 },
-  targetMan: { attack: 0.05 },
-  ballWinner: { defensive: 0.04 },
-  speedster: { counter: 0.05 },
-  creator: { attack: 0.03 },
-  anchor: { defensive: 0.03 },
+/**
+ * The right spots for each specialization. A specialist playing in one
+ * of them gets `ROLE_SPOT_BONUS`; anywhere else he is an ordinary player.
+ */
+export const ROLE_SPOTS: Readonly<Record<PlayerRole & string, readonly Position[]>> = {
+  playmaker: ['MC'],
+  creator: ['ML', 'MR'],
+  ballWinner: ['DC', 'MC'],
+  anchor: ['GK', 'DC'],
+  targetMan: ['ST'],
+  speedster: ['DL', 'DR', 'ML', 'MR', 'ST'],
 } as const;
+
+/** Match performance bonus for a specialist in one of his right spots (5%). */
+export const ROLE_SPOT_BONUS = 0.05;
+
+/**
+ * Bonus a player gets for his specialization in a given position.
+ *
+ * @param role - The player's specialization, if any
+ * @param pos  - The position he is playing
+ * @returns `ROLE_SPOT_BONUS` in a right spot, otherwise 0
+ */
+export const roleSpotBonus = (role: PlayerRole | undefined, pos: Position): number =>
+  role && ROLE_SPOTS[role].includes(pos) ? ROLE_SPOT_BONUS : 0;
 
 /**
  * Formation-tactic synergy multiplier.
@@ -657,11 +686,9 @@ export const POSITIONAL_POWER_WEIGHT = 0.20;
 
 /** Available sponsorship tiers */
 export const SPONSORSHIP_TIERS: readonly Sponsorship[] = [
-  /* Each deal is worth roughly a tenth of a season's wage bill in the
-     lowest division that can sign it. */
-  { tier: 'small', incomePerSeason: 1250, requiredDiv: 4 },
-  { tier: 'medium', incomePerSeason: 2000, requiredDiv: 3 },
-  { tier: 'large', incomePerSeason: 3750, requiredDiv: 1 },
+  { tier: 'small', incomePerSeason: 7500, requiredDiv: 4 },
+  { tier: 'medium', incomePerSeason: 12000, requiredDiv: 3 },
+  { tier: 'large', incomePerSeason: 22500, requiredDiv: 1 },
 ] as const;
 
 /* ================================================================
@@ -670,9 +697,9 @@ export const SPONSORSHIP_TIERS: readonly Sponsorship[] = [
 
 /** Cost per facility level upgrade [level1, level2, level3] */
 export const FACILITY_COSTS: Readonly<Record<string, readonly number[]>> = {
-  trainingFacility: [5000, 8000, 12000],
-  youthAcademy: [8000, 13000, 20000],
-  stadium: [3000, 5000, 8000],
+  trainingFacility: [40000, 64000, 96000],
+  youthAcademy: [64000, 104000, 160000],
+  stadium: [24000, 40000, 64000],
 } as const;
 
 /** Training facility effectiveness bonus per level */
@@ -680,9 +707,9 @@ export const TRAINING_FACILITY_BONUS = 0.02;
 /** Youth academy regen skill bonus per level */
 export const YOUTH_ACADEMY_SKILL_BONUS = 1;
 /** Stadium income per home game, per level (paid immediately after each home match) */
-export const STADIUM_HOME_GAME_BONUS = 150;
+export const STADIUM_HOME_GAME_BONUS = 600;
 /** Stadium end-of-season income bonus per level */
-export const STADIUM_INCOME_BONUS = 500;
+export const STADIUM_INCOME_BONUS = 4000;
 
 /* ================================================================
    LOAN SYSTEM (#8)
@@ -719,7 +746,7 @@ export const DERBY_MORALE_BONUS = 2;
    ================================================================ */
 
 /** Scout upgrade costs by level */
-export const SCOUT_COSTS: readonly number[] = [0, 2000, 3000] as const;
+export const SCOUT_COSTS: readonly number[] = [0, 16000, 24000] as const;
 
 /* ================================================================
    TRANSFER NEGOTIATION (#17)
@@ -741,7 +768,7 @@ export const NEGOTIATION_REDUCTION = 0.50;
  * Goal narrative templates by position.
  * Placeholders: {name} = scorer name, {minute} = minute of goal.
  */
-export const GOAL_NARRATIVES: Readonly<Record<Position, readonly string[]>> = {
+export const GOAL_NARRATIVES: Readonly<Record<Line, readonly string[]>> = {
   STR: [
     '{name} fires it into the bottom corner!',
     '{name} beats the keeper with a clinical finish!',
@@ -946,10 +973,10 @@ export const CUP_ROUND_KEYS: readonly string[] = [
 ] as const;
 
 /** Prize for winning a tie in each round (the last entry is the trophy itself). */
-export const CUP_WIN_PRIZES: readonly number[] = [250, 400, 700, 1200, 2000, 4500] as const;
+export const CUP_WIN_PRIZES: readonly number[] = [1500, 2400, 4200, 7200, 12000, 27000] as const;
 
 /** Consolation for losing the final. */
-export const CUP_RUNNER_UP_PRIZE = 1500;
+export const CUP_RUNNER_UP_PRIZE = 9000;
 
 /* ================================================================
    1.0 — TRANSFER WINDOWS
@@ -971,7 +998,7 @@ export const isWindowOpen = (week: number): boolean =>
    ================================================================ */
 
 /** Gate receipts for a full house, by division. */
-export const GATE_BASE: Readonly<Record<number, number>> = { 1: 1900, 2: 1450, 3: 1050, 4: 750 } as const;
+export const GATE_BASE: Readonly<Record<number, number>> = { 1: 7600, 2: 5800, 3: 4200, 4: 3000 } as const;
 
 /**
  * League prize money, paid at the end of the season by final position.
@@ -979,7 +1006,7 @@ export const GATE_BASE: Readonly<Record<number, number>> = { 1: 1900, 2: 1450, 3
  * even steps to `LEAGUE_PRIZE_FLOOR` of it for the bottom club. Higher
  * divisions pay more, so promotion is worth chasing.
  */
-export const LEAGUE_PRIZE_TOP: Readonly<Record<number, number>> = { 1: 7000, 2: 5000, 3: 3500, 4: 2500 } as const;
+export const LEAGUE_PRIZE_TOP: Readonly<Record<number, number>> = { 1: 42000, 2: 30000, 3: 21000, 4: 15000 } as const;
 
 /** Share of the top prize paid to the club that finishes last. */
 export const LEAGUE_PRIZE_FLOOR = 0.25;
@@ -1022,3 +1049,16 @@ export const REPUTATION_FOR_DIV: Readonly<Record<number, number>> = { 1: 62, 2: 
 
 /** Chance per week of something landing on the manager's desk. */
 export const INBOX_EVENT_CHANCE = 0.38;
+
+/* ================================================================
+   1.2 — TRANSFER FEES
+   ================================================================ */
+
+/** Skill of an average player in the game world: the anchor for transfer fees. */
+export const FEE_AVERAGE_SKILL = 30;
+
+/** Fee of an average player in his prime. */
+export const FEE_AT_AVERAGE = 25000;
+
+/** Each skill point above (or below) the average multiplies the fee by this. */
+export const FEE_GROWTH_PER_SKILL = 1.11;

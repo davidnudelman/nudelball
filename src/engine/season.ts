@@ -45,6 +45,7 @@ import {
   LEAGUE_PRIZE_FLOOR,
   YOUTH_ACADEMY_SKILL_BONUS,
   ROLES_BY_POSITION,
+  POS_ORDER,
 } from '../config';
 import { applyDevelopmentCurve, agePlayer, genName, genSkill, makePlayer, rand } from './player';
 import { getTeamPowerLevels } from './match';
@@ -775,7 +776,8 @@ export const generateYouthProspects = (G: GameState): void => {
   for (let i = 0; i < count; i++) {
     const baseSkill = genSkill(pt.div) + (academyLevel * YOUTH_ACADEMY_SKILL_BONUS);
     const age = 16 + rand(0, 1);
-    const pos = (['DEF', 'MID', 'STR'] as const)[rand(0, 2)];
+    const outfield = POS_ORDER.filter(p => p !== 'GK');
+    const pos = outfield[rand(0, outfield.length - 1)];
     const role = (ROLES_BY_POSITION[pos] || [null])[rand(0, ROLES_BY_POSITION[pos].length - 1)] as PlayerRole;
     const player = makePlayer(genName(cty), pos, baseSkill, age, { role });
     prospects.push({ player, promoted: false });
@@ -858,7 +860,7 @@ export const applyFacilityIncome = (G: GameState): void => {
   const stadiumLevel = G.facilities?.stadium ?? 0;
   if (stadiumLevel > 0) {
     G.budgets[G.playerTeamId] = (G.budgets[G.playerTeamId] || 0) + (stadiumLevel * STADIUM_INCOME_BONUS);
-    carryOver(G, 'gate', stadiumLevel * STADIUM_INCOME_BONUS);
+    carryOver(G, 'stadium', stadiumLevel * STADIUM_INCOME_BONUS);
   }
 };
 

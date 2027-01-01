@@ -426,7 +426,7 @@ const campEvent: EventMaker = (G, team) => {
 /** The scouts have found a youngster. */
 const gemEvent: EventMaker = (G, team) => {
   if (team.players.length >= SQUAD_MAX) return false;
-  const pos = pick<Position>(['DEF', 'MID', 'MID', 'STR']);
+  const pos = pick<Position>(['DC', 'DL', 'DR', 'MC', 'MC', 'ML', 'MR', 'ST', 'ST']);
   const skill = Math.round(clamp(squadQuality(team) - rand(2, 6), 8, 44));
   const fee = Math.round((playerMarketValue({ skill, age: 18 }) * 0.8) / 50) * 50;
   const name = genName(team.country);

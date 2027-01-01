@@ -23,7 +23,7 @@ import type { Player, Position } from '../src/types';
    ================================================================ */
 const basePlayer = (overrides: Partial<Player> = {}): Player => ({
   name: 'Test Player',
-  pos: 'MID',
+  pos: 'MC',
   skill: 30,
   stamina: 100,
   benchStreak: 0,
@@ -49,9 +49,9 @@ const basePlayer = (overrides: Partial<Player> = {}): Player => ({
    ================================================================ */
 describe('makePlayer()', () => {
   it('creates a player with the given name, position, and skill', () => {
-    const p = makePlayer('Carlos Garcia', 'STR', 35);
+    const p = makePlayer('Carlos Garcia', 'ST', 35);
     expect(p.name).toBe('Carlos Garcia');
-    expect(p.pos).toBe('STR');
+    expect(p.pos).toBe('ST');
     expect(p.skill).toBe(35);
   });
 
@@ -61,28 +61,28 @@ describe('makePlayer()', () => {
   });
 
   it('sets benchStreak to 0', () => {
-    const p = makePlayer('Test', 'DEF', 25);
+    const p = makePlayer('Test', 'DC', 25);
     expect(p.benchStreak).toBe(0);
   });
 
   it('sets selected to false', () => {
-    const p = makePlayer('Test', 'MID', 30);
+    const p = makePlayer('Test', 'MC', 30);
     expect(p.selected).toBe(false);
   });
 
   it('sets assignedPos to null', () => {
-    const p = makePlayer('Test', 'STR', 40);
+    const p = makePlayer('Test', 'ST', 40);
     expect(p.assignedPos).toBeNull();
   });
 
   it('uses the provided age', () => {
-    const p = makePlayer('Test', 'DEF', 25, 22);
+    const p = makePlayer('Test', 'DC', 25, 22);
     expect(p.age).toBe(22);
   });
 
   it('assigns a random age between 18-33 when age is not provided', () => {
     for (let i = 0; i < 50; i++) {
-      const p = makePlayer('Test', 'MID', 30);
+      const p = makePlayer('Test', 'MC', 30);
       expect(p.age).toBeGreaterThanOrEqual(18);
       expect(p.age).toBeLessThanOrEqual(33);
     }
@@ -97,7 +97,7 @@ describe('makePlayer()', () => {
   });
 
   it('initialises all v2.0 stat fields to zero', () => {
-    const p = makePlayer('Test', 'MID', 30);
+    const p = makePlayer('Test', 'MC', 30);
     expect(p.careerGoals).toBe(0);
     expect(p.careerApps).toBe(0);
     expect(p.seasonGoals).toBe(0);
@@ -111,7 +111,7 @@ describe('makePlayer()', () => {
   });
 
   it('merges extra fields without overwriting defaults', () => {
-    const p = makePlayer('Test', 'DEF', 25, 20, { isAcademy: true, careerGoals: 5 });
+    const p = makePlayer('Test', 'DC', 25, 20, { isAcademy: true, careerGoals: 5 });
     expect(p.isAcademy).toBe(true);
     expect(p.careerGoals).toBe(5);
     /* Other defaults should still be present */
@@ -146,7 +146,7 @@ describe('playerOvr()', () => {
 
   it('applies OOP penalty when playing out of position', () => {
     /* DEF player assigned to STR: 2 steps away -> 0.70 multiplier */
-    const p = basePlayer({ pos: 'DEF', assignedPos: 'STR', skill: 30 });
+    const p = basePlayer({ pos: 'DC', assignedPos: 'ST', skill: 30 });
     const ovr = playerOvr(p);
     expect(ovr).toBeLessThan(30);
   });
@@ -221,47 +221,47 @@ describe('playerOvr()', () => {
    ================================================================ */
 describe('getOopPenalty()', () => {
   it('returns 1.0 when playing in natural position', () => {
-    expect(getOopPenalty('MID', 'MID')).toBe(1.0);
-    expect(getOopPenalty('DEF', 'DEF')).toBe(1.0);
+    expect(getOopPenalty('MC', 'MC')).toBe(1.0);
+    expect(getOopPenalty('DC', 'DC')).toBe(1.0);
     expect(getOopPenalty('GK', 'GK')).toBe(1.0);
-    expect(getOopPenalty('STR', 'STR')).toBe(1.0);
+    expect(getOopPenalty('ST', 'ST')).toBe(1.0);
   });
 
   it('returns 1.0 when assignedPos is null (unassigned)', () => {
-    expect(getOopPenalty('MID', null)).toBe(1.0);
+    expect(getOopPenalty('MC', null)).toBe(1.0);
     expect(getOopPenalty('GK', null)).toBe(1.0);
   });
 
   it('returns 0.90 when one step away (DEF -> MID)', () => {
     /* Simplified: adjacent position = -10% */
-    expect(getOopPenalty('DEF', 'MID')).toBe(0.90);
+    expect(getOopPenalty('DC', 'MC')).toBe(0.90);
   });
 
   it('returns 0.90 when one step away (MID -> STR)', () => {
-    expect(getOopPenalty('MID', 'STR')).toBe(0.90);
+    expect(getOopPenalty('MC', 'ST')).toBe(0.90);
   });
 
   it('returns 0 when two steps away (DEF -> STR)', () => {
     /* Simplified: 2+ steps = can\'t play there */
-    expect(getOopPenalty('DEF', 'STR')).toBe(0);
+    expect(getOopPenalty('DC', 'ST')).toBe(0);
   });
 
   it('returns 0 when GK is assigned outfield', () => {
-    expect(getOopPenalty('GK', 'DEF')).toBe(0);
-    expect(getOopPenalty('GK', 'MID')).toBe(0);
-    expect(getOopPenalty('GK', 'STR')).toBe(0);
+    expect(getOopPenalty('GK', 'DC')).toBe(0);
+    expect(getOopPenalty('GK', 'MC')).toBe(0);
+    expect(getOopPenalty('GK', 'ST')).toBe(0);
   });
 
   it('returns 0 when outfield player is assigned to GK', () => {
-    expect(getOopPenalty('DEF', 'GK')).toBe(0);
-    expect(getOopPenalty('MID', 'GK')).toBe(0);
-    expect(getOopPenalty('STR', 'GK')).toBe(0);
+    expect(getOopPenalty('DC', 'GK')).toBe(0);
+    expect(getOopPenalty('MC', 'GK')).toBe(0);
+    expect(getOopPenalty('ST', 'GK')).toBe(0);
   });
 
   it('is symmetric for outfield positions', () => {
-    expect(getOopPenalty('DEF', 'MID')).toBe(getOopPenalty('MID', 'DEF'));
-    expect(getOopPenalty('DEF', 'STR')).toBe(getOopPenalty('STR', 'DEF'));
-    expect(getOopPenalty('MID', 'STR')).toBe(getOopPenalty('STR', 'MID'));
+    expect(getOopPenalty('DC', 'MC')).toBe(getOopPenalty('MC', 'DC'));
+    expect(getOopPenalty('DC', 'ST')).toBe(getOopPenalty('ST', 'DC'));
+    expect(getOopPenalty('MC', 'ST')).toBe(getOopPenalty('ST', 'MC'));
   });
 });
 

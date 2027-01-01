@@ -9,10 +9,23 @@
 import type { ChangelogEntry } from '../types';
 
 /** Current game version string displayed in the footer and settings. */
-export const GAME_VERSION = "1.1";
+export const GAME_VERSION = "1.2";
 
 /** Full changelog, newest version first. */
 export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    version: "1.2",
+    date: "2027-01-01",
+    title: "Left, Right and Centre",
+    changes: [
+      "Eight positions: GK, DL, DC, DR, ML, MC, MR and ST. Old saves are not compatible, so start a new career",
+      "Formations field real full backs and wide midfielders: 4-4-2 is DL, two DC, DR, ML, two MC, MR and two ST",
+      "A player in another spot of his own line (a left back at centre back) loses 5%. One line away still costs 10%",
+      "Specializations pay in the right spot: +5% for a playmaker at MC, a creator at ML or MR, a ball winner at DC or MC, an anchor in goal or at DC, a target man at ST, a speedster at DL, DR, ML, MR or ST",
+      "Signing fees are about ten times higher and rise 11% with every skill point: $25,000 for an average player, $71,000 at skill 40, $201,500 at skill 50. Young players cost more, veterans less",
+      "Gate receipts are four times higher. Prize money, sponsors and cup prizes are six times higher. Starting budgets, facilities and scouting are eight times higher. Wages are unchanged",
+    ],
+  },
   {
     version: "1.1",
     date: "2026-12-31",
@@ -25,6 +38,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       "Division 3 and 4 clubs earn a little more at the gate and from TV",
       "Cleaner club badges, without the pale vertical stripe",
       "Out of work: the dashboard shows only your job offers until you pick a club",
+      "Fixes: cup trophy on the season recap, translated recap and scout report, clearer sponsor and stadium lines in the accounts",
       "Season accounts list facility and scouting spending, and open each season with prize and sponsor money already paid",
     ],
   },

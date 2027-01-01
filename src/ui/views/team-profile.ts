@@ -6,7 +6,8 @@
  */
 
 import type { GameState, Settings, Player, Position } from '../../types';
-import { FORMATIONS, DEFAULT_FORMATION_IDX, POS_CSS, POS_DISTANCE, OOP_PENALTY_PER_STEP, FORM_OVR_PCT } from '../../config';
+import { FORMATIONS, DEFAULT_FORMATION_IDX, POS_CSS, POS_DISTANCE, OOP_PENALTY_PER_STEP, FORM_OVR_PCT, POS_ORDER } from '../../config';
+import { getOopPenalty } from '../../engine/player';
 import { teamLabel, plateColors, teamLogo, playerAvatar } from '../../utils/helpers';
 import { icon } from '../../assets/icons';
 import { t } from '../../data/i18n';
@@ -16,19 +17,7 @@ import { cityMarkUrl } from '../../assets/city-marks';
    HELPERS
    ================================================================ */
 
-/**
- * Get the OOP (out-of-position) penalty multiplier.
- *
- * @param naturalPos  - The player's natural position
- * @param assignedPos - The player's assigned tactical position (null if unassigned)
- * @returns Multiplier (1.0 = natural, 0.85 = 1 step, 0.70 = 2 steps, 0 = GK mismatch)
- */
-function getOopPenalty(naturalPos: Position, assignedPos: Position | null): number {
-  if (!assignedPos || assignedPos === naturalPos) return 1.0;
-  if (naturalPos === 'GK' || assignedPos === 'GK') return 0;
-  const steps = Math.abs(POS_DISTANCE[naturalPos] - POS_DISTANCE[assignedPos]);
-  return 1.0 - (steps * OOP_PENALTY_PER_STEP);
-}
+/* The out-of-position rule lives in the engine so every screen agrees with the match. */
 
 /**
  * Calculate a player's effective overall rating.
@@ -216,8 +205,7 @@ export function renderTeamProfile(G: GameState, settings: Settings): void {
   h += `<div class="tp-section">`;
   h += `<div class="tp-section-title">${t(settings, 'tpSquad')}</div>`;
   const sorted = [...tm.players].sort((a, b) => {
-    const order: Record<string, number> = { GK: 0, DEF: 1, MID: 2, STR: 3 };
-    return (order[a.pos] || 99) - (order[b.pos] || 99) || playerOvr(b) - playerOvr(a);
+    return POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || playerOvr(b) - playerOvr(a);
   });
   h += `<table class="tp-player-list"><thead><tr><th></th><th>${t(settings, 'tpPos')}</th><th>${t(settings, 'thPlayer')}</th><th>OVR</th></tr></thead><tbody>`;
   for (const p of sorted) {
