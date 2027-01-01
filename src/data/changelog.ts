@@ -9,10 +9,19 @@
 import type { ChangelogEntry } from '../types';
 
 /** Current game version string displayed in the footer and settings. */
-export const GAME_VERSION = "1.2";
+export const GAME_VERSION = "1.3";
 
 /** Full changelog, newest version first. */
 export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    version: "1.3",
+    date: "2027-01-01",
+    title: "Keeping Up",
+    changes: [
+      "Wages rise 10% with every skill point: $40 a week for an average player, $104 at skill 40, $167 at skill 45. Lower-division wages barely change",
+      "AI clubs spend their money between seasons: up to three signings each, in the weakest place in their team. Standing still now means falling behind",
+    ],
+  },
   {
     version: "1.2",
     date: "2027-01-01",

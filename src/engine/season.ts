@@ -56,6 +56,7 @@ import {
   generateSeasonFreeAgents,
   initBudgets,
   aiDoTransfers,
+  aiSpendOnSquad,
 } from './transfers';
 
 // ---------------------------------------------------------------------------
@@ -580,6 +581,7 @@ export const endOfSeason = (G: GameState): {
   generateSeasonFreeAgents(G);
   G.transferLog = [];
   aiDoTransfers(G);
+  aiSpendOnSquad(G);
   G.transferWindow = true;
   G.transferReminderShown = false;
 

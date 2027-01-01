@@ -14,6 +14,7 @@ import { getOopPenalty, makePlayer } from '../src/engine/player';
 import { autoSelectAI, teamStrength } from '../src/engine/match';
 import { hasOldPositions } from '../src/state/save-manager';
 import { leaguePrize } from '../src/engine/season';
+import { aiSpendOnSquad } from '../src/engine/transfers';
 import { startCareerSeason, takeJob } from '../src/engine/career';
 import { beginCareer } from '../src/engine/week';
 import { G as liveGame, initNewGame } from '../src/state/game-state';
@@ -204,5 +205,59 @@ describe('specializations', () => {
     const plain = teamStrength(team);
     for (const p of team.players) p.role = ROLES_BY_POSITION[p.pos].find(r => r) ?? null;
     expect(teamStrength(team)).toBeGreaterThan(plain);
+  });
+});
+
+describe('wages by skill', () => {
+  it('grow by about a tenth with every skill point', () => {
+    for (const skill of [25, 30, 35, 40, 45]) {
+      expect(playerWage({ skill: skill + 1 }) / playerWage({ skill })).toBeCloseTo(1.1, 1);
+    }
+  });
+
+  it('make a squad of 45s cost more than four times a squad of 30s', () => {
+    expect(playerWage({ skill: 45 })).toBeGreaterThan(playerWage({ skill: 30 }) * 4);
+  });
+});
+
+describe('AI clubs spending', () => {
+  /** A fresh world where the manager runs team 0 and every club has the same cash. */
+  const world = (cash: number): void => {
+    initNewGame();
+    liveGame.playerTeamId = 0;
+    liveGame.transferLog = [];
+    for (const team of liveGame.teams) liveGame.budgets[team.id] = cash;
+  };
+  const totalSkill = (id: number): number => liveGame.teams[id].players.reduce((sum, p) => sum + p.skill, 0);
+
+  it('improves squads, keeps their size and never overdraws', () => {
+    world(150000);
+    const rivals = liveGame.teams.filter(t => t.div >= 1 && t.div <= 4 && t.id !== 0);
+    const before = rivals.map(t => ({ id: t.id, skill: totalSkill(t.id), size: t.players.length }));
+    aiSpendOnSquad(liveGame);
+    for (const club of before) {
+      expect(totalSkill(club.id)).toBeGreaterThanOrEqual(club.skill);
+      expect(liveGame.teams[club.id].players).toHaveLength(club.size);
+      expect(liveGame.budgets[club.id]).toBeGreaterThanOrEqual(0);
+    }
+    const sum = (pick: (id: number) => number): number => before.reduce((total, club) => total + pick(club.id), 0);
+    expect(sum(totalSkill)).toBeGreaterThan(before.reduce((total, club) => total + club.skill, 0));
+    expect(liveGame.transferLog.some(entry => entry.type === 'buy')).toBe(true);
+  });
+
+  it('leaves the manager and the free agents alone', () => {
+    world(150000);
+    const squad = [...liveGame.teams[0].players];
+    const agents = [...liveGame.freeAgents];
+    aiSpendOnSquad(liveGame);
+    expect(liveGame.teams[0].players).toEqual(squad);
+    expect(liveGame.budgets[0]).toBe(150000);
+    expect(liveGame.freeAgents).toEqual(agents);
+  });
+
+  it('signs nobody without money', () => {
+    world(0);
+    aiSpendOnSquad(liveGame);
+    for (const team of liveGame.teams) expect(liveGame.budgets[team.id]).toBeGreaterThanOrEqual(0);
   });
 });

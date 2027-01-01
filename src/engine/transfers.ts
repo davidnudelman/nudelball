@@ -25,7 +25,13 @@ import {
   NEGOTIATION_MAX_ROUNDS,
   NEGOTIATION_REDUCTION,
   POS_ORDER,
+  AI_MAX_SIGNINGS,
+  AI_MIN_UPGRADE,
+  AI_SKILL_HEADROOM,
+  AI_SPEND_SHARE,
+  DEFAULT_FORMATION_IDX,
   FEE_AT_AVERAGE,
+  FORMATIONS,
   FEE_AVERAGE_SKILL,
   FEE_GROWTH_PER_SKILL,
   SELL_VALUE_RATIO,
@@ -36,7 +42,7 @@ import {
   DEADLINE_DAY_DISCOUNT,
   DEADLINE_DAY_EXTRA_AGENTS,
 } from '../config';
-import { clamp, genName, pick, rand } from './player';
+import { clamp, genName, makePlayer, pick, rand } from './player';
 import { ensureAttrs } from './attributes';
 
 // ---------------------------------------------------------------------------
@@ -446,6 +452,72 @@ export const aiDoTransfers = (G: GameState): void => {
 
         G.freeAgents.splice(bestIdx, 1);
       }
+    }
+  }
+};
+
+/**
+ * The place in an AI club's team that most needs a better player.
+ *
+ * @param team - The club
+ * @returns The position, the skill of its weakest starter, and the
+ *          least able player there, who makes way for a signing
+ */
+const weakestSpot = (team: Team): { pos: Position; starterSkill: number; outgoing: Player } | null => {
+  const { slots } = FORMATIONS[team.aiFormation ?? DEFAULT_FORMATION_IDX] ?? FORMATIONS[DEFAULT_FORMATION_IDX];
+  const spots = POS_ORDER
+    .filter(pos => slots[pos] > 0)
+    .flatMap((pos) => {
+      const naturals = team.players.filter(p => p.pos === pos).sort((a, b) => b.skill - a.skill);
+      /* Cover missing: the deadline and squad-size rules refill the squad. */
+      if (naturals.length < slots[pos]) return [];
+      return [{ pos, starterSkill: naturals[slots[pos] - 1].skill, outgoing: naturals[naturals.length - 1] }];
+    });
+  return spots.length ? spots.reduce((worst, spot) => (spot.starterSkill < worst.starterSkill ? spot : worst)) : null;
+};
+
+/**
+ * AI clubs spend what they earned on better players, between seasons.
+ *
+ * Each club keeps a reserve and uses the rest to improve the weakest
+ * place in its team, up to `AI_MAX_SIGNINGS` times. The signing comes
+ * from outside the league at full market value, so the free agents the
+ * manager sees are left alone. The player he displaces leaves for the
+ * usual resale price, which keeps the squad the same size.
+ *
+ * @param G - The game state (mutated in-place)
+ */
+export const aiSpendOnSquad = (G: GameState): void => {
+  for (const team of G.teams) {
+    if (team.id === G.playerTeamId) continue;
+    if (team.div < 1 || team.div > 4) continue;
+
+    const skillCap = Math.min(50, DIV_RANGE[team.div][1] + AI_SKILL_HEADROOM);
+    let purse = Math.floor((G.budgets[team.id] || 0) * AI_SPEND_SHARE);
+
+    for (let n = 0; n < AI_MAX_SIGNINGS; n++) {
+      const spot = weakestSpot(team);
+      if (!spot) break;
+
+      /* The best player the club can pay for, counting what it gets back. */
+      const age = rand(21, 27);
+      const resale = playerSellValue(spot.outgoing);
+      let skill = skillCap;
+      while (skill > 0 && playerMarketValue({ skill, age }) > purse + resale) skill--;
+      if (skill < spot.starterSkill + AI_MIN_UPGRADE) break;
+
+      const fee = playerMarketValue({ skill, age });
+      const signing = makePlayer(genName(team.country), spot.pos, skill, age);
+      team.players = [...team.players.filter(p => p !== spot.outgoing), signing];
+      purse += resale - fee;
+      G.budgets[team.id] = (G.budgets[team.id] || 0) + resale - fee;
+
+      const entry = { season: G.season, teamId: team.id, teamName: team.name };
+      G.transferLog = [
+        ...(G.transferLog ?? []),
+        { ...entry, type: 'sell', playerName: spot.outgoing.name, amount: resale },
+        { ...entry, type: 'buy', playerName: signing.name, amount: fee },
+      ];
     }
   }
 };

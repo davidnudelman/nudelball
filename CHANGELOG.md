@@ -2,6 +2,14 @@
 
 All notable changes to Park the Bus will be documented in this file.
 
+## [1.3.0] - 2027-01-01
+
+Keeping Up. Careers started in 1.2 carry on.
+
+### Changed
+- **Wages** rise 10% with every skill point ($40 a week at skill 30, $104 at 40, $167 at 45) instead of with the square of skill. The discounts after thirty are unchanged
+- **AI clubs spend** between seasons: each uses up to 80% of its bank on as many as three signings, each at least two points better than the weakest starter he replaces. Signings come from outside the league, so the free agents on your market are left alone
+
 ## [1.2.0] - 2027-01-01
 
 Left, Right and Centre. Old saves are not compatible: start a new career.
