@@ -25,6 +25,9 @@ import {
   NEGOTIATION_MAX_ROUNDS,
   NEGOTIATION_REDUCTION,
   POS_ORDER,
+  FEE_AT_AVERAGE,
+  FEE_AVERAGE_SKILL,
+  FEE_GROWTH_PER_SKILL,
   SELL_VALUE_RATIO,
   SQUAD_MAX,
   SQUAD_MIN,
@@ -43,20 +46,20 @@ import { ensureAttrs } from './attributes';
 /**
  * A player's market value.
  *
- * Value rises with the cube of skill, so the step from good to great
- * costs far more than the step from poor to average, and it follows
- * age: clubs pay a premium for youth and little for veterans. The
- * scale is tied to wages and gate receipts (a decent starter costs
- * roughly three seasons of his wages).
+ * The fee is anchored on the average player and grows by a fixed
+ * percentage for every skill point above him (so the log of the fee is a
+ * straight line in skill). It also follows age: clubs pay a premium for
+ * youth and little for veterans.
  *
  * @param p - The player or free agent
- * @returns Market value in dollars (rounded to the nearest 50)
+ * @returns Market value in dollars (rounded to the nearest 500)
  */
 export const playerMarketValue = (p: { skill: number; age?: number }): number => {
   const sk = p.skill || 1;
   const age = p.age ?? 25;
   const ageFactor = age <= 21 ? 1.25 : age <= 28 ? 1 : age <= 31 ? 0.8 : 0.55;
-  return Math.max(50, Math.round((sk * sk * sk * 0.11 * ageFactor) / 50) * 50);
+  const fee = FEE_AT_AVERAGE * Math.pow(FEE_GROWTH_PER_SKILL, sk - FEE_AVERAGE_SKILL) * ageFactor;
+  return Math.max(500, Math.round(fee / 500) * 500);
 };
 
 /**
@@ -68,7 +71,7 @@ export const playerMarketValue = (p: { skill: number; age?: number }): number =>
  * @returns Sell value in dollars.
  */
 export const playerSellValue = (p: { skill: number; age?: number }): number => {
-  return Math.max(50, Math.round((playerMarketValue(p) * SELL_VALUE_RATIO) / 50) * 50);
+  return Math.max(100, Math.round((playerMarketValue(p) * SELL_VALUE_RATIO) / 100) * 100);
 };
 
 /**
@@ -381,7 +384,7 @@ export const aiDoTransfers = (G: GameState): void => {
     }
 
     /* Identify weak positions */
-    const posCounts: Record<string, number> = { GK: 0, DEF: 0, MID: 0, STR: 0 };
+    const posCounts: Record<string, number> = { GK: 0 };
     for (const p of team.players) {
       posCounts[p.pos] = (posCounts[p.pos] || 0) + 1;
     }

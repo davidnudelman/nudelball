@@ -22,6 +22,7 @@ import {
   hasBoardOverrides, lineupOrder, normalizeZone, planToTacticId, resolveBoard, zoneCentre,
 } from '../../engine/tactics';
 import type { SliderKey } from '../../engine/tactics';
+import { perPosition } from '../../config';
 import { SFX } from '../../audio/sfx';
 import { icon } from '../../assets/icons';
 import { t } from '../../data/i18n';
@@ -37,9 +38,9 @@ const SLIDER_LABELS: Record<SliderKey, readonly string[]> = {
 const PRESET_ORDER: readonly TacticId[] = ['defensive', 'balanced', 'attack', 'counter'];
 
 /** Colour of each line on the board. */
-const LINE_COLOUR: Readonly<Record<Position, string>> = {
+const LINE_COLOUR: Readonly<Record<Position, string>> = perPosition({
   GK: '#f2d024', DEF: '#58a6ff', MID: '#3fb950', STR: '#f0883e',
-};
+});
 
 /** Screen-only state: whether the board is open and who is selected. */
 const ui = { open: false, selected: -1 };

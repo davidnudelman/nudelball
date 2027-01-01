@@ -28,7 +28,7 @@ import {
   DEFAULT_PLAN, GOAL_WIDTH, GOAL_Y, PITCH_LENGTH, PITCH_WIDTH,
   clonePlan, lineupOrder, resolveBoard, zoneArea, zoneCentre,
 } from './tactics';
-import { FORM_OVR_PCT, MORALE_STRENGTH_PCT, ON_FIRE_BONUS } from '../config';
+import { FORM_OVR_PCT, MORALE_STRENGTH_PCT, ON_FIRE_BONUS, lineOf, perPosition, roleSpotBonus } from '../config';
 
 /* ================================================================
    TUNING
@@ -265,7 +265,8 @@ const emptyStats = (): SideStats => ({
 const oopMult = (natural: Position, playing: Position): number => {
   if (natural === playing) return 1;
   if (natural === 'GK' || playing === 'GK') return 0.6;
-  return 0.94;
+  /* Another spot in his own line costs little; another line costs more. */
+  return lineOf(natural) === lineOf(playing) ? 0.97 : 0.94;
 };
 
 const makeSimPlayer = (ref: Player, pos: Position, number: number, cameOn: number): SimPlayer => {
@@ -277,7 +278,7 @@ const makeSimPlayer = (ref: Player, pos: Position, number: number, cameOn: numbe
   return {
     ref, name: ref.name, pos, number,
     attrs: ref.attrs!,
-    mult: form * fresh * fire * oopMult(ref.pos, pos),
+    mult: form * fresh * fire * oopMult(ref.pos, pos) * (1 + roleSpotBonus(ref.role, pos)),
     energy: stamina, startEnergy: stamina,
     zone: { x1: 0, y1: 0, x2: 10, y2: 10 }, passTo: null,
     on: true, yellows: 0, sentOff: false, injuredFor: 0, cameOn,
@@ -354,7 +355,7 @@ export const createMatch = (home: Team, away: Team, opts: CreateMatchOptions = {
    ================================================================ */
 
 /** How far each line follows the ball up and down the pitch. */
-const FOLLOW_X: Readonly<Record<Position, number>> = { GK: 0.06, DEF: 0.34, MID: 0.42, STR: 0.38 };
+const FOLLOW_X: Readonly<Record<Position, number>> = perPosition({ GK: 0.06, DEF: 0.34, MID: 0.42, STR: 0.38 });
 /** Extra metres a defender may leave his area by, per pressing step. */
 const PRESS_MARGIN: readonly number[] = [0, 3, 7];
 
@@ -431,7 +432,7 @@ const defShape = (def: SimSide, ballAtt: PitchPoint, seed: number, lag = 0): Def
 };
 
 /** How much each line contributes to defensive pressure. */
-const LINE_DEFENDING: Readonly<Record<Position, number>> = { GK: 0, DEF: 1.15, MID: 0.8, STR: 0.4 };
+const LINE_DEFENDING: Readonly<Record<Position, number>> = perPosition({ GK: 0, DEF: 1.15, MID: 0.8, STR: 0.4 });
 
 /** Bodies behind the ball: cautious sides defend tighter, adventurous ones looser. */
 const COMPACTNESS: readonly number[] = [1.5, 1.25, 1, 0.9, 0.8];
@@ -717,7 +718,7 @@ const buildPlay = (sim: MatchSim, att: SimSide, def: SimSide, minute: number): M
     /* --- Dribble? --- */
     const canDribble = cp.pos !== 'GK' && ball.x > 30;
     const flair = (eff(att, cp, 'spd') + eff(att, cp, 'cnt')) / 2;
-    const dribbleBias = TUNE.dribbleChance * (cp.pos === 'STR' ? 1.5 : cp.pos === 'MID' ? 1 : 0.5)
+    const dribbleBias = TUNE.dribbleChance * (lineOf(cp.pos) === 'STR' ? 1.5 : lineOf(cp.pos) === 'MID' ? 1 : 0.5)
       * (here.amount < 0.35 ? 1.5 : 1);
     if (canDribble && Math.random() < dribbleBias) {
       const fromAbs = toAbs(home, ball);

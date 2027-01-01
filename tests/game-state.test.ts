@@ -65,14 +65,11 @@ describe('initNewGame()', () => {
 
   it('each team has the correct number of players per position', () => {
     for (const t of G.teams) {
-      const posCounts: Record<string, number> = { GK: 0, DEF: 0, MID: 0, STR: 0 };
+      const posCounts: Record<string, number> = {};
       for (const p of t.players) {
         posCounts[p.pos] = (posCounts[p.pos] || 0) + 1;
       }
-      expect(posCounts.GK).toBe(SQUAD_COMP.GK);   /* 2 */
-      expect(posCounts.DEF).toBe(SQUAD_COMP.DEF); /* 7 */
-      expect(posCounts.MID).toBe(SQUAD_COMP.MID); /* 7 */
-      expect(posCounts.STR).toBe(SQUAD_COMP.STR); /* 6 */
+      expect(posCounts).toEqual({ ...SQUAD_COMP });
     }
   });
 

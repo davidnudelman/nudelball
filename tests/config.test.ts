@@ -50,15 +50,15 @@ describe('FORMATIONS', () => {
       expect(f.label.length).toBeGreaterThan(0);
       expect(f.slots).toBeDefined();
       expect(f.slots).toHaveProperty('GK');
-      expect(f.slots).toHaveProperty('DEF');
-      expect(f.slots).toHaveProperty('MID');
-      expect(f.slots).toHaveProperty('STR');
+      expect(f.slots).toHaveProperty('DC');
+      expect(f.slots).toHaveProperty('MC');
+      expect(f.slots).toHaveProperty('ST');
     }
   });
 
   it('each formation totals 11 players', () => {
     for (const f of FORMATIONS) {
-      const total = f.slots.GK + f.slots.DEF + f.slots.MID + f.slots.STR;
+      const total = Object.values(f.slots).reduce((sum, n) => sum + n, 0);
       expect(total).toBe(11);
     }
   });
@@ -71,14 +71,14 @@ describe('FORMATIONS', () => {
 
   it('every formation has >= 3 DEF and >= 3 MID', () => {
     for (const f of FORMATIONS) {
-      expect(f.slots.DEF).toBeGreaterThanOrEqual(3);
-      expect(f.slots.MID).toBeGreaterThanOrEqual(3);
+      expect(f.slots.DL + f.slots.DC + f.slots.DR).toBeGreaterThanOrEqual(3);
+      expect(f.slots.ML + f.slots.MC + f.slots.MR).toBeGreaterThanOrEqual(3);
     }
   });
 
   it('every formation has >= 1 STR', () => {
     for (const f of FORMATIONS) {
-      expect(f.slots.STR).toBeGreaterThanOrEqual(1);
+      expect(f.slots.ST).toBeGreaterThanOrEqual(1);
     }
   });
 
@@ -243,13 +243,13 @@ describe('TEAMS_DATA', () => {
 describe('SQUAD_COMP', () => {
   it('has all 4 positions', () => {
     expect(SQUAD_COMP).toHaveProperty('GK');
-    expect(SQUAD_COMP).toHaveProperty('DEF');
-    expect(SQUAD_COMP).toHaveProperty('MID');
-    expect(SQUAD_COMP).toHaveProperty('STR');
+    expect(SQUAD_COMP).toHaveProperty('DC');
+    expect(SQUAD_COMP).toHaveProperty('MC');
+    expect(SQUAD_COMP).toHaveProperty('ST');
   });
 
   it('totals 22 players', () => {
-    const total = SQUAD_COMP.GK + SQUAD_COMP.DEF + SQUAD_COMP.MID + SQUAD_COMP.STR;
+    const total = Object.values(SQUAD_COMP).reduce((sum, n) => sum + n, 0);
     expect(total).toBe(22);
   });
 
@@ -276,8 +276,8 @@ describe('Season & Calendar constants', () => {
    POSITIONS
    ================================================================ */
 describe('POS_ORDER', () => {
-  it('has 4 positions: GK, DEF, MID, STR', () => {
-    expect(POS_ORDER).toEqual(['GK', 'DEF', 'MID', 'STR']);
+  it('has 8 positions, back to front and left to right', () => {
+    expect(POS_ORDER).toEqual(['GK', 'DL', 'DC', 'DR', 'ML', 'MC', 'MR', 'ST']);
   });
 });
 
@@ -300,8 +300,8 @@ describe('TRAINING_FOCUSES', () => {
    TRANSFER MARKET CONSTANTS
    ================================================================ */
 describe('Transfer market constants', () => {
-  it('STARTING_BUDGET is 10000', () => {
-    expect(STARTING_BUDGET).toBe(10000);
+  it('STARTING_BUDGET is 80000', () => {
+    expect(STARTING_BUDGET).toBe(80000);
   });
 
   it('FREE_AGENTS_PER_SEASON is 24', () => {

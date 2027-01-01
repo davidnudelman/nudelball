@@ -37,7 +37,6 @@ import {
   POS_ORDER,
   RED_CARD_CHANCE,
   RED_SUSPENSION,
-  ROLE_TACTIC_SYNERGY,
   TACTICS,
   YELLOW_ACCUMULATION,
   YELLOW_CARD_CHANCE,
@@ -65,6 +64,8 @@ import {
   POSITIONAL_POWER_WEIGHT,
   TEAM_TALKS,
   PLAYED_RECOVERY, REST_RECOVERY, REST_STREAK_MULT,
+  lineOf,
+  roleSpotBonus,
 } from '../config';
 import { getOopPenalty, playerOvr, rand, clamp, pick } from './player';
 import { decayAttribute, trainAttribute } from './attributes';
@@ -82,7 +83,7 @@ import { DEFAULT_PLAN, PLAN_PRESETS, aiPlanFor, clonePlan } from './tactics';
  * treatment for late goals (85'+).
  */
 const generateGoalNarrative = (scorerName: string, pos: Position, minute: number): string => {
-  const templates = GOAL_NARRATIVES[pos] || GOAL_NARRATIVES.STR;
+  const templates = GOAL_NARRATIVES[lineOf(pos)] || GOAL_NARRATIVES.STR;
   let text = pick(templates).replace('{name}', scorerName);
   if (minute >= 85) {
     text += pick(LATE_GOAL_SUFFIXES);
@@ -205,13 +206,8 @@ export const teamStrength = (team: Team, tactic?: TacticId): number => {
   let total = 0;
   for (const p of starters) {
     let eff = playerOvr(p) * (p.subbedIn ? 1.10 : 1.0);
-    /* Role-tactic synergy bonus (#5) */
-    if (tactic && p.role) {
-      const synergy = (ROLE_TACTIC_SYNERGY as Record<string, Partial<Record<TacticId, number>> | undefined>)[p.role];
-      if (synergy && synergy[tactic]) {
-        eff *= (1 + synergy[tactic]!);
-      }
-    }
+    /* A specialist in one of his right spots plays above his rating */
+    eff *= 1 + roleSpotBonus(p.role, p.assignedPos || p.pos);
     /* On Fire bonus — hot streak players get a boost */
     if (p.onFire) {
       eff *= ON_FIRE_BONUS;
@@ -241,7 +237,8 @@ export const getTeamPowerLevels = (team: Team): PowerLevels => {
   const levels: PowerLevels = { GK: 0, DEF: 0, MID: 0, STR: 0, total: 0 };
 
   for (const p of starters) {
-    const pos: Position = p.assignedPos || p.pos;
+    /* Power is reported per line of the team, not per position. */
+    const pos = lineOf(p.assignedPos || p.pos);
     const eff = playerOvr(p) * (p.subbedIn ? 1.10 : 1.0);
     levels[pos] = (levels[pos] || 0) + eff;
     levels.total += eff;
@@ -343,31 +340,44 @@ export const autoSelectAI = (team: Team, playerTeamId: number): void => {
 const _autoPickByFormation = (team: Team, formation: Record<Position, number>): void => {
   const selected = new Set<number>();
 
-  for (const pos of POS_ORDER) {
-    const needed = formation[pos];
-    const candidates = team.players
-      .map((p, i) => {
-        if (selected.has(i)) return null;
-        if (p.injuredFor > 0) return null;
-        if (p.suspendedFor > 0) return null;
-        if (p.stamina < 60) return null;
-        const oop = getOopPenalty(p.pos, pos);
-        if (oop === 0) return null; /* GK mismatch */
-        const eff = Math.round(p.skill * (0.5 + 0.5 * p.stamina / 100) * oop);
-        const freshBonus = p.benchStreak >= 3 ? 5 : 0;
-        return { p, i, score: eff + freshBonus };
-      })
-      .filter(Boolean) as Array<{ p: Player; i: number; score: number }>;
+  /**
+   * Fill the open slots of every position from the fit players.
+   * @param naturalOnly - Only consider players in their own position
+   */
+  const fill = (naturalOnly: boolean): void => {
+    for (const pos of POS_ORDER) {
+      const open = formation[pos] - team.players.filter(p => p.selected && p.assignedPos === pos).length;
+      if (open <= 0) continue;
+      const candidates = team.players
+        .map((p, i) => {
+          if (selected.has(i)) return null;
+          if (p.injuredFor > 0) return null;
+          if (p.suspendedFor > 0) return null;
+          if (p.stamina < 60) return null;
+          if (naturalOnly && p.pos !== pos) return null;
+          const oop = getOopPenalty(p.pos, pos);
+          if (oop === 0) return null; /* GK mismatch, or two lines away */
+          /* A specialist in one of his right spots is worth a little more there. */
+          const eff = Math.round(p.skill * (0.5 + 0.5 * p.stamina / 100) * oop * (1 + roleSpotBonus(p.role, pos)));
+          const freshBonus = p.benchStreak >= 3 ? 5 : 0;
+          return { p, i, score: eff + freshBonus };
+        })
+        .filter(Boolean) as Array<{ p: Player; i: number; score: number }>;
 
-    candidates.sort((a, b) => b.score - a.score);
+      candidates.sort((a, b) => b.score - a.score);
 
-    for (let j = 0; j < needed && j < candidates.length; j++) {
-      const c = candidates[j];
-      c.p.selected = true;
-      c.p.assignedPos = pos;
-      selected.add(c.i);
+      for (const c of candidates.slice(0, open)) {
+        c.p.selected = true;
+        c.p.assignedPos = pos;
+        selected.add(c.i);
+      }
     }
-  }
+  };
+
+  /* Players in their own position first, so a striker is not pulled into
+     midfield ahead of a natural; then cover the gaps out of position. */
+  fill(true);
+  fill(false);
 
   /* Fallback: if slots still unfilled (all below 60 stamina), fill ignoring threshold */
   const selCount = team.players.filter(p => p.selected).length;
@@ -436,7 +446,7 @@ export const poissonGoals = (lambda: number): number => {
  */
 export const pickScorer = (team: Team, forTeamId: number): { name: string; teamId: number; pos: Position } => {
   const starters = team.players.filter(p => p.selected);
-  if (!starters.length) return { name: 'Unknown', teamId: forTeamId, pos: 'STR' };
+  if (!starters.length) return { name: 'Unknown', teamId: forTeamId, pos: 'ST' };
 
   const weights = starters.map(p => {
     const pos: Position = p.assignedPos || p.pos;
@@ -1043,7 +1053,7 @@ export const finalizeMatch = (sim: MatchSim, f: ResultSink, G: GameState, league
     const side = ev.teamId === sim.home.teamId ? sim.home : sim.away;
     if (ev.type === 'goal') {
       const scorer = side.appeared.find(sp => sp.name === ev.scorer);
-      return { ...ev, narrative: generateGoalNarrative(ev.scorer || '', scorer?.pos || 'STR', ev.minute) };
+      return { ...ev, narrative: generateGoalNarrative(ev.scorer || '', scorer?.pos || 'ST', ev.minute) };
     }
     if (ev.type === 'yellow') return { ...ev, narrative: generateYellowNarrative(ev.playerName || '') };
     if (ev.type === 'red') return { ...ev, narrative: generateRedNarrative(ev.playerName || '') };

@@ -28,6 +28,7 @@ import {
   FORMATIONS,
   GAME_VERSION,
   SAVE_KEY,
+  POS_ORDER,
 } from '../config';
 import { migratePlayer, rand } from '../engine/player';
 import { G, defaultRecords, initBudgets } from './game-state';
@@ -204,6 +205,16 @@ export const saveGame = (): void => {
  *
  * @returns Load result indicator.
  */
+/**
+ * True when a save comes from before 1.2, when there were four
+ * positions (GK, DEF, MID, STR). Those squads cannot be mapped onto the
+ * eight positions, so such a save cannot be loaded.
+ *
+ * @param data - Parsed save data
+ */
+export const hasOldPositions = (data: Partial<GameState>): boolean =>
+  (data.teams ?? []).some(team => (team.players ?? []).some(p => !POS_ORDER.includes(p.pos)));
+
 export const loadGame = (): true | false | 'incompatible' => {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -220,6 +231,12 @@ export const loadGame = (): true | false | 'incompatible' => {
         localStorage.removeItem(SAVE_KEY);
         return 'incompatible';
       }
+    }
+
+    /* Saves from before the eight positions (1.2) cannot be converted */
+    if (hasOldPositions(data)) {
+      localStorage.removeItem(SAVE_KEY);
+      return 'incompatible';
     }
 
     /* Hydrate the global state */
@@ -329,6 +346,7 @@ export const loadFromSlot = (slotId: number): boolean => {
 
     const data = JSON.parse(raw) as Partial<GameState>;
     if (!data || !data.teams || !data.manager) return false;
+    if (hasOldPositions(data)) return false;
 
     /* Hydrate the global state */
     Object.assign(G, data);
@@ -433,6 +451,7 @@ export const importSave = (json: string): boolean => {
     /* Basic validation */
     if (!data.teams || !data.manager) return false;
     if (!Array.isArray(data.teams) || data.teams.length === 0) return false;
+    if (hasOldPositions(data)) return false;
 
     /* Hydrate the global state */
     Object.assign(G, data);

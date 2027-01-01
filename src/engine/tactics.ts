@@ -14,8 +14,8 @@
  * the team's own goal is at x = 0 and it attacks towards x = 105.
  */
 
-import type { Player, Position, TacticId, TacticPlan, Team, Zone } from '../types';
-import { POS_ORDER } from '../config';
+import type { Player, Position, TacticId, TacticPlan, Team, Zone, Line } from '../types';
+import { POS_ORDER, lineOf } from '../config';
 
 /** Pitch length in metres (goal line to goal line). */
 export const PITCH_LENGTH = 105;
@@ -100,7 +100,7 @@ export const lineupOrder = (team: Pick<Team, 'players'>): Player[] => {
 };
 
 /** Base centre line (x) and reach of each outfield line, before mentality. */
-const LINE_SHAPE: Readonly<Record<Exclude<Position, 'GK'>, { x: number; back: number; fwd: number; shift: number }>> = {
+const LINE_SHAPE: Readonly<Record<Exclude<Line, 'GK'>, { x: number; back: number; fwd: number; shift: number }>> = {
   DEF: { x: 23, back: 14, fwd: 16, shift: 7 },
   MID: { x: 46, back: 18, fwd: 22, shift: 7 },
   STR: { x: 72, back: 16, fwd: 27, shift: 3.5 },
@@ -139,11 +139,14 @@ export const normalizeZone = (z: Zone): Zone => {
 export const autoZones = (positions: readonly Position[], plan: Readonly<TacticPlan>): Zone[] => {
   const mentalityStep = clamp(plan.mentality, 0, 4) - 2;
   const width = TEAM_WIDTH[clamp(plan.width, 0, 2)];
-  const counts: Record<Position, number> = { GK: 0, DEF: 0, MID: 0, STR: 0 };
-  for (const pos of positions) counts[pos]++;
-  const seen: Record<Position, number> = { GK: 0, DEF: 0, MID: 0, STR: 0 };
+  /* Zones are laid out line by line. Inside a line the lineup order runs
+     left, centre, right, so each player's lane matches his position. */
+  const lines = positions.map(lineOf);
+  const counts: Record<Line, number> = { GK: 0, DEF: 0, MID: 0, STR: 0 };
+  for (const line of lines) counts[line]++;
+  const seen: Record<Line, number> = { GK: 0, DEF: 0, MID: 0, STR: 0 };
 
-  return positions.map((pos) => {
+  return lines.map((pos) => {
     if (pos === 'GK') return { ...GK_ZONE };
     const shape = LINE_SHAPE[pos];
     const n = counts[pos];
@@ -180,16 +183,17 @@ export const zoneArea = (z: Readonly<Zone>): number => (z.x2 - z.x1) * (z.y2 - z
  * @param zones     - Resolved zone per slot
  */
 export const autoPasses = (positions: readonly Position[], zones: readonly Zone[]): Array<number | null> => {
-  const next: Record<Position, Position | null> = { GK: 'DEF', DEF: 'MID', MID: 'STR', STR: null };
-  return positions.map((pos, slot) => {
+  const next: Record<Line, Line | null> = { GK: 'DEF', DEF: 'MID', MID: 'STR', STR: null };
+  const lines = positions.map(lineOf);
+  return lines.map((pos, slot) => {
     let targetLine = next[pos];
     /* Fall forward through empty lines (e.g. a red-carded midfield). */
-    while (targetLine && !positions.includes(targetLine)) targetLine = next[targetLine];
+    while (targetLine && !lines.includes(targetLine)) targetLine = next[targetLine];
     if (!targetLine) return null;
     const from = zoneCentre(zones[slot]);
     let best: number | null = null;
     let bestD = Infinity;
-    positions.forEach((p, i) => {
+    lines.forEach((p, i) => {
       if (p !== targetLine) return;
       const d = Math.abs(zoneCentre(zones[i]).y - from.y);
       if (d < bestD) { bestD = d; best = i; }
@@ -277,8 +281,8 @@ export const analyseBoard = (positions: readonly Position[], board: Readonly<Res
 
   /* 5. Forwards nobody is told to pass to. */
   const targeted = new Set(board.passTo.filter((t): t is number => t != null));
-  const stranded = outfield.filter(i => positions[i] === 'STR' && !targeted.has(i));
-  if (stranded.length && stranded.length === positions.filter(p => p === 'STR').length) {
+  const stranded = outfield.filter(i => positions[i] === 'ST' && !targeted.has(i));
+  if (stranded.length && stranded.length === positions.filter(p => p === 'ST').length) {
     warnings.push({ key: 'boardWarnStranded', slots: stranded });
   }
   return warnings;

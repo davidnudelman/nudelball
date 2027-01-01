@@ -34,9 +34,13 @@ export const ATTR_MAX = 50;
  */
 export const POSITION_WEIGHTS: Readonly<Record<Position, Readonly<Partial<Record<AttrKey, number>>>>> = {
   GK: { kpr: 0.74, cnt: 0.10, pas: 0.08, spd: 0.08 },
-  DEF: { tkl: 0.30, hdg: 0.18, spd: 0.12, wrk: 0.12, pas: 0.10, cnt: 0.08, agr: 0.10 },
-  MID: { pas: 0.26, cnt: 0.20, wrk: 0.18, tkl: 0.12, sht: 0.10, spd: 0.08, fin: 0.06 },
-  STR: { fin: 0.30, sht: 0.16, spd: 0.16, hdg: 0.14, cnt: 0.14, pas: 0.06, wrk: 0.04 },
+  DC: { tkl: 0.30, hdg: 0.20, agr: 0.12, wrk: 0.10, spd: 0.10, cnt: 0.10, pas: 0.08 },
+  DL: { tkl: 0.26, spd: 0.20, wrk: 0.16, pas: 0.12, cnt: 0.10, hdg: 0.08, agr: 0.08 },
+  DR: { tkl: 0.26, spd: 0.20, wrk: 0.16, pas: 0.12, cnt: 0.10, hdg: 0.08, agr: 0.08 },
+  MC: { pas: 0.26, cnt: 0.20, wrk: 0.18, tkl: 0.12, sht: 0.10, spd: 0.08, fin: 0.06 },
+  ML: { spd: 0.22, pas: 0.22, cnt: 0.20, wrk: 0.14, sht: 0.08, fin: 0.08, tkl: 0.06 },
+  MR: { spd: 0.22, pas: 0.22, cnt: 0.20, wrk: 0.14, sht: 0.08, fin: 0.08, tkl: 0.06 },
+  ST: { fin: 0.30, sht: 0.16, spd: 0.16, hdg: 0.14, cnt: 0.14, pas: 0.06, wrk: 0.04 },
 } as const;
 
 /** Small attribute biases that make roles visible on the sheet. */

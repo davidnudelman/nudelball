@@ -43,7 +43,7 @@ const buildTeam = (id: number, div: number, selectStarters = false): Team => {
     /* Select 11 starters using the default 4-4-2 formation */
     const formation = FORMATIONS[DEFAULT_FORMATION_IDX].slots;
     let idx = 0;
-    for (const pos of ['GK', 'DEF', 'MID', 'STR'] as Position[]) {
+    for (const pos of ['GK', 'DC', 'MC', 'ST'] as Position[]) {
       const needed = formation[pos];
       let count = 0;
       for (const p of players) {
@@ -173,9 +173,10 @@ describe('teamStrength()', () => {
 
     /* Create 11 identical players (all midfielders, skill 30, stamina 100) */
     for (let i = 0; i < 11; i++) {
-      const p = makePlayer('Player ' + i, 'MID', 30, 25);
+      const p = makePlayer('Player ' + i, 'MC', 30, 25);
       p.selected = true;
-      p.assignedPos = 'MID';
+      p.assignedPos = 'MC';
+      p.role = null; /* no specialization, so no right-spot bonus */
       team.players.push(p);
     }
 

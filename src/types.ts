@@ -8,7 +8,13 @@
 /* ===== Primitive / Enum-Like Types ===== */
 
 /** Valid player positions */
-export type Position = 'GK' | 'DEF' | 'MID' | 'STR';
+export type Position = 'GK' | 'DC' | 'DL' | 'DR' | 'MC' | 'ML' | 'MR' | 'ST';
+
+/**
+ * The line of the team a position belongs to. The match engine lays a
+ * side out in lines; the position says where in the line a player stands.
+ */
+export type Line = 'GK' | 'DEF' | 'MID' | 'STR';
 
 /** CSS class suffixes for position badge styling */
 export type PositionCSS = 'gk' | 'def' | 'mid' | 'str';
@@ -322,12 +328,8 @@ export type FixturesByDivision = Record<number, Fixture[][]>;
 /* ===== Formation & Tactics ===== */
 
 /** Formation slot counts by position */
-export interface FormationSlots {
-  GK: number;
-  DEF: number;
-  MID: number;
-  STR: number;
-}
+/** How many players a formation fields at each position. */
+export type FormationSlots = Record<Position, number>;
 
 /** A formation definition (e.g. "4-4-2") */
 export interface Formation {

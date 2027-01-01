@@ -67,7 +67,7 @@ describe('world size', () => {
 
 describe('player attributes', () => {
   it('generates a sheet in range whose weighted total matches the target skill', () => {
-    for (const pos of ['GK', 'DEF', 'MID', 'STR'] as Position[]) {
+    for (const pos of ['GK', 'DC', 'MC', 'ST'] as Position[]) {
       for (const skill of [8, 20, 33, 45]) {
         const attrs = generateAttrs(pos, skill);
         for (const key of ATTR_KEYS) {
@@ -85,7 +85,7 @@ describe('player attributes', () => {
   });
 
   it('creates a sheet on demand without changing the skill', () => {
-    const p = ensureAttrs<{ pos: Position; skill: number; attrs?: PlayerAttrs }>({ pos: 'MID', skill: 27 });
+    const p = ensureAttrs<{ pos: Position; skill: number; attrs?: PlayerAttrs }>({ pos: 'MC', skill: 27 });
     expect(p.attrs).toBeDefined();
     expect(p.skill).toBe(27);
   });
@@ -105,7 +105,7 @@ describe('player attributes', () => {
 });
 
 describe('tactics', () => {
-  const positions: Position[] = ['GK', 'DEF', 'DEF', 'DEF', 'DEF', 'MID', 'MID', 'MID', 'MID', 'STR', 'STR'];
+  const positions: Position[] = ['GK', 'DC', 'DC', 'DC', 'DC', 'MC', 'MC', 'MC', 'MC', 'ST', 'ST'];
 
   it('resolves a zone and a pass target for all eleven', () => {
     const board = resolveBoard(positions, DEFAULT_PLAN);

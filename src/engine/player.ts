@@ -12,7 +12,7 @@ import {
   GENERIC_FIRST,
   GENERIC_LAST,
   DIV_RANGE,
-  POS_DISTANCE,
+  OOP_SAME_LINE, POS_DISTANCE,
   OOP_PENALTY_PER_STEP,
   FORM_OVR_PCT,
   DEVELOPMENT_CURVE_TABLE,
@@ -99,6 +99,8 @@ export const getOopPenalty = (naturalPos: Position, assignedPos: Position | null
   /* GK is locked — cannot play outfield, outfield cannot play GK */
   if (naturalPos === 'GK' || assignedPos === 'GK') return 0;
   const steps = Math.abs(POS_DISTANCE[naturalPos] - POS_DISTANCE[assignedPos]);
+  /* Same line, other spot (a left back at centre back): a small loss */
+  if (steps === 0) return OOP_SAME_LINE;
   if (steps === 1) return 0.90;
   return 0; /* 2+ steps away = can't play */
 };
