@@ -14,6 +14,7 @@
  *   derived overall matches it, so division skill ranges stay meaningful.
  */
 
+import { FEE_AVERAGE_SKILL, WAGE_AT_AVERAGE, WAGE_GROWTH_PER_SKILL } from '../config';
 import type { AttrKey, Player, PlayerAttrs, PlayerRole, Position } from '../types';
 
 /** All attribute keys in display order (SMS order, keeping last). */
@@ -252,10 +253,13 @@ export const wageAgeFactor = (age = 25): number =>
 
 /**
  * Weekly wage for a player, paid only by the manager's club.
- * Quadratic in skill so stars are a real budget decision, with a
- * discount for players past thirty.
+ * Grows by a fixed percentage per skill point, the same shape as the
+ * transfer fee, so a better squad costs clearly more to keep. Players
+ * past thirty take a discount.
  *
  * @param p - Anything with a skill rating and, optionally, an age
  */
 export const playerWage = (p: { skill: number; age?: number }): number =>
-  Math.max(5, Math.round(p.skill * p.skill * 0.04 * wageAgeFactor(p.age)));
+  Math.max(5, Math.round(
+    WAGE_AT_AVERAGE * Math.pow(WAGE_GROWTH_PER_SKILL, p.skill - FEE_AVERAGE_SKILL) * wageAgeFactor(p.age),
+  ));

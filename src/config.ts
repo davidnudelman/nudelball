@@ -1062,3 +1062,25 @@ export const FEE_AT_AVERAGE = 25000;
 
 /** Each skill point above (or below) the average multiplies the fee by this. */
 export const FEE_GROWTH_PER_SKILL = 1.11;
+
+/* ================================================================
+   1.3 — WAGES AND AI SPENDING
+   ================================================================ */
+
+/** Weekly wage of an average player (skill `FEE_AVERAGE_SKILL`) up to the age of thirty. */
+export const WAGE_AT_AVERAGE = 40;
+
+/** Each skill point above (or below) the average multiplies the wage by this. */
+export const WAGE_GROWTH_PER_SKILL = 1.1;
+
+/** Share of its bank balance an AI club is willing to spend between seasons. */
+export const AI_SPEND_SHARE = 0.8;
+
+/** Most players an AI club signs between two seasons. */
+export const AI_MAX_SIGNINGS = 3;
+
+/** An AI club only signs a player at least this much better than the man he replaces in the team. */
+export const AI_MIN_UPGRADE = 2;
+
+/** How far above its division's usual best player an AI club will shop. */
+export const AI_SKILL_HEADROOM = 2;

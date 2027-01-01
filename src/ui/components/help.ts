@@ -274,7 +274,7 @@ export function renderHelp(_settings: Settings): void {
         <p>Division 1 champions win the league trophy. The bottom 3 of Division 4 are replaced by new clubs.</p>
         <p><b>The Cup</b> runs alongside: all 64 clubs, six knockout rounds, a fresh draw each round. Cup ties are played after league weeks 3, 8, 13, 18, 23 and 28.</p>
         <p><b>The board</b> sets a target each season. Results move their confidence. Let it run out and you are sacked, then you pick a new club from the offers on your desk.</p>
-        <p><b>Money</b>: wages go out every week, gate receipts come in at home games, and TV money arrives weekly. The Office shows the season accounts.</p>
+        <p><b>Money</b>: wages go out every week and rise about 10% with each skill point, gate receipts come in at home games, and TV money arrives weekly. The Office shows the season accounts.</p>
         <p>Prize money increases with each division level. Promotion gives +5 morale; relegation gives -5.</p>
       `,
     },
