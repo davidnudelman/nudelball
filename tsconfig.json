@@ -16,6 +16,6 @@
       "@/*": ["src/*"]
     }
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts"],
+  "include": ["src/**/*.ts", "tests/**/*.ts", "netlify/**/*.ts", "netlify/**/*.mts"],
   "exclude": ["node_modules", "dist"]
 }
