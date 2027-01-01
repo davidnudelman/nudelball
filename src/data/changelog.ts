@@ -25,6 +25,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       "Division 3 and 4 clubs earn a little more at the gate and from TV",
       "Cleaner club badges, without the pale vertical stripe",
       "Out of work: the dashboard shows only your job offers until you pick a club",
+      "Fixes: cup trophy on the season recap, translated recap and scout report, clearer sponsor and stadium lines in the accounts",
       "Season accounts list facility and scouting spending, and open each season with prize and sponsor money already paid",
     ],
   },

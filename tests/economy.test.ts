@@ -70,6 +70,8 @@ describe('accounts', () => {
     const H = { ledger: old } as unknown as GameState;
     book(H, 'facilities', 150);
     expect(ledgerBalance(H.ledger!)).toBe(250);
+    book(H, 'stadium', 500);
+    expect(ledgerBalance(H.ledger!)).toBe(750);
   });
 
   it('opens the new season accounts with money paid between seasons', () => {

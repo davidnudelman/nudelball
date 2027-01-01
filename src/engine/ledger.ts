@@ -11,7 +11,7 @@ import type { FinanceLedger, GameState } from '../types';
 
 /** A fresh, empty set of accounts. */
 export const emptyLedger = (): FinanceLedger => ({
-  gate: 0, wages: 0, prizes: 0, sponsors: 0, transfersIn: 0, transfersOut: 0, other: 0, facilities: 0,
+  gate: 0, wages: 0, prizes: 0, sponsors: 0, transfersIn: 0, transfersOut: 0, other: 0, facilities: 0, stadium: 0,
 });
 
 /**
@@ -46,4 +46,5 @@ export const carryOver = (G: GameState, line: keyof FinanceLedger, amount: numbe
  */
 export const ledgerBalance = (ledger: FinanceLedger): number =>
   ledger.gate + ledger.prizes + ledger.sponsors + ledger.transfersIn + ledger.other
+  + (ledger.stadium ?? 0)
   - ledger.wages - ledger.transfersOut - (ledger.facilities ?? 0);

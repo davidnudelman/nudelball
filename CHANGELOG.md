@@ -17,6 +17,12 @@ The Books Balance. An economy and fitness pass.
 - **Club badges** no longer have a pale vertical stripe behind the city mark
 - **Season accounts** list facility and scouting spending, and open each season with the prize, sponsor and stadium money paid between seasons
 
+### Fixed
+- A cup win showed as a Division 2 runner-up medal on the season recap
+- The Office showed the old club's accounts and facilities to a manager without a club
+- The season recap and scout report ignored the language setting in places
+- The accounts now say when the season sponsor pays, and list stadium income on its own line
+
 ## [1.0.0] - 2026-12-31
 
 The Revamp. Old saves are not compatible: start a new career.

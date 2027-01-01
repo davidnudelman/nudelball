@@ -1291,6 +1291,8 @@ export interface FinanceLedger {
   other: number;
   /** Spent on facility and scouting upgrades (absent in older saves) */
   facilities?: number;
+  /** Season-end stadium income (absent in older saves) */
+  stadium?: number;
 }
 
 /** Career-long record of clubs managed. */

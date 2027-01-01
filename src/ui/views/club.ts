@@ -103,12 +103,15 @@ function accountsCard(G: GameState, settings: Settings): string {
       + line(t(settings, 'accTv'), ledger.other)
       + line(t(settings, 'accPrizes'), ledger.prizes)
       + line(t(settings, 'accSponsors'), ledger.sponsors)
+      + ((ledger.stadium ?? 0) > 0 ? line(t(settings, 'accStadium'), ledger.stadium ?? 0) : '')
       + line(t(settings, 'accSales'), ledger.transfersIn)
       + line(t(settings, 'accWages'), ledger.wages, true)
       + line(t(settings, 'accBuys'), ledger.transfersOut, true)
       + line(t(settings, 'accFacilities'), ledger.facilities ?? 0, true)
       + '<div class="acc-row total"><span>' + t(settings, 'accBalance') + '</span><b class="' + (balance < 0 ? 'neg' : 'pos') + '">' + cash(balance) + '</b></div>'
-      + '<div class="acc-note">' + t(settings, 'accWageNote', { wages: cash(wageBill(pt)) }) + '</div>';
+      + '<div class="acc-note">' + t(settings, 'accWageNote', { wages: cash(wageBill(pt)) }) + '</div>'
+      /* The season sponsor pays at the end, so say what is on its way. */
+      + (G.sponsorship ? '<div class="acc-note">' + t(settings, 'accSponsorDue', { amount: cash(G.sponsorship.incomePerSeason) }) + '</div>' : '');
   }
 
   const stints = (G.stints ?? []).map((stint) => {
@@ -141,6 +144,14 @@ export function renderClub(G: GameState, settings: Settings): void {
 
   const pt = G.teams[G.playerTeamId!];
   if (!pt) return;
+
+  /* Out of work: the old club's books and buildings are no longer his. */
+  if (G.sacked) {
+    container.innerHTML = `<div class="card"><div class="card-title"><span class="title-icon">${icon('warning', 18)}</span> ${t(settings, 'hubNoClub')}</div>`
+      + `<p class="sacked-text">${t(settings, 'hubNoClubOffice')}</p>`
+      + `<button class="btn btn-primary" onclick="showView('dashboard')">${t(settings, 'hubChooseClub')}</button></div>`;
+    return;
+  }
 
   const budget = G.budgets[pt.id] || 0;
   const fac = G.facilities || { trainingFacility: 0, youthAcademy: 0, stadium: 0 };

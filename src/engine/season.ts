@@ -858,7 +858,7 @@ export const applyFacilityIncome = (G: GameState): void => {
   const stadiumLevel = G.facilities?.stadium ?? 0;
   if (stadiumLevel > 0) {
     G.budgets[G.playerTeamId] = (G.budgets[G.playerTeamId] || 0) + (stadiumLevel * STADIUM_INCOME_BONUS);
-    carryOver(G, 'gate', stadiumLevel * STADIUM_INCOME_BONUS);
+    carryOver(G, 'stadium', stadiumLevel * STADIUM_INCOME_BONUS);
   }
 };
 
