@@ -14,6 +14,7 @@ import { t } from '../../data/i18n';
 import { playerSellValue } from './market';
 import { attrBars } from '../components/attrs';
 import { playerWage } from '../../engine/attributes';
+import { careerAverage, recentAverage, seasonAverage } from '../../engine/ratings';
 
 /* ================================================================
    HELPERS
@@ -89,7 +90,7 @@ export function renderPlayerProfile(G: GameState, settings: Settings): void {
   h += `<div class="pp-header">`;
   h += `<div class="pp-portrait">${portrait}</div>`;
   h += `<div class="pp-identity">`;
-  h += `<div class="pp-name-row"><span class="pp-pos ${posClass}" style="background:var(--pos-${posClass})">${p.pos}</span><span class="pp-name">${p.name}</span></div>`;
+  h += `<div class="pp-name-row"><span class="pp-pos ${posClass}">${p.pos}</span><span class="pp-name">${p.name}</span></div>`;
   h += `<div class="pp-club">${pt.name}</div>`;
   h += `</div>`;
   h += `</div>`;
@@ -115,6 +116,20 @@ export function renderPlayerProfile(G: GameState, settings: Settings): void {
       + ' · +' + Math.round(ROLE_SPOT_BONUS * 100) + '% ' + ROLE_SPOTS[p.role].join('/') + '</span>' : '') + '</div>';
   h += attrBars(p, settings);
   h += '<p class="attr-note">' + t(settings, 'attrNote') + '</p></div>';
+
+  /* Match ratings (1.4): league and cup */
+  const last = p.ratings?.last ?? [];
+  const ratingCard = (label: string, value: number | null, note = ''): string =>
+    `<div class="pp-stat-card"><span class="ps-val ${value === null ? '' : value >= 7.5 ? 'pos' : value < 5.5 ? 'neg' : ''}">` +
+    `${value === null ? '-' : value.toFixed(2)}</span><span class="ps-label">${label}</span>` +
+    `${note ? `<span class="pp-rating-note">${note}</span>` : ''}</div>`;
+  const [, careerRated, careerAwards] = p.ratings?.career ?? [0, 0, 0];
+  h += `<div class="pp-section"><div class="pp-section-title">${t(settings, 'rkRatings')}</div><div class="pp-stat-grid">`;
+  h += ratingCard(t(settings, 'rkLast3'), recentAverage(p), last.map(r => r.toFixed(1)).join(' · '));
+  h += ratingCard(t(settings, 'rkSeasonAvg'), seasonAverage(p));
+  h += ratingCard(t(settings, 'rkCareerAvg'), careerAverage(p), careerRated ? t(settings, 'rkGamesRated', { n: careerRated }) : '');
+  h += `<div class="pp-stat-card"><span class="ps-val">${careerAwards}</span><span class="ps-label">${t(settings, 'rcMotm')}</span></div>`;
+  h += `</div></div>`;
 
   /* This Season stats */
   h += `<div class="pp-section"><div class="pp-section-title">This Season</div>`;

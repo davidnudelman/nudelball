@@ -9,10 +9,24 @@
 import type { ChangelogEntry } from '../types';
 
 /** Current game version string displayed in the footer and settings. */
-export const GAME_VERSION = "1.3";
+export const GAME_VERSION = "1.4";
 
 /** Full changelog, newest version first. */
 export const CHANGELOG: readonly ChangelogEntry[] = [
+  {
+    version: "1.4",
+    date: "2027-01-01",
+    title: "Man of the Match",
+    changes: [
+      "Man of the match goes to the highest-rated player on the pitch, named at full time with his rating",
+      "Top Goals is now Rankings: goals, man of the match awards and average rating, for all divisions or one",
+      "Player profiles show the average rating for the last three matches, the season and the career",
+      "Five different paintings each for match day, wins, draws and defeats",
+      "Match ratings are fairer: clean sheets and goals conceded count for keepers and defenders, so every position can top the rankings",
+      "On a phone, the full-time report fills the screen and every table fits it",
+      "Position colours are back on the match screen and the player profile",
+    ],
+  },
   {
     version: "1.3",
     date: "2027-01-01",

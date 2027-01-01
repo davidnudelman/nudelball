@@ -203,7 +203,8 @@ export function renderDashboard(
           if (pm.motm) {
             const motmTeam = pm.motmTeamId != null ? G.teams[pm.motmTeamId] : null;
             motmHTML = `<div class="motm-banner">` +
-              `<span class="inline-icon">${icon('star', 14)}</span> <b>${t(settings, 'rcMotm')}:</b> ${pm.motm}${motmTeam ? ` (${teamLabel(motmTeam)})` : ''}</div>`;
+              `<span class="inline-icon">${icon('star', 14)}</span> <b>${t(settings, 'rcMotm')}:</b> ${pm.motm}${motmTeam ? ` (${teamLabel(motmTeam)})` : ''}` +
+              `${pm.motmRating != null ? ` <b>${pm.motmRating.toFixed(1)}</b>` : ''}</div>`;
           }
 
           lr.innerHTML = `<div class="result-banner result-${resultKey}"><h3 style="color:${rc}">${t(settings, 'week')} ${prevWeek} — ${resultLabel}</h3>` +

@@ -310,7 +310,7 @@ export function renderHelp(_settings: Settings): void {
             <tr><td><kbd>S</kbd></td><td>Squad</td></tr>
             <tr><td><kbd>T</kbd></td><td>Table</td></tr>
             <tr><td><kbd>C</kbd></td><td>Calendar</td></tr>
-            <tr><td><kbd>G</kbd></td><td>Top Goals / Scorers</td></tr>
+            <tr><td><kbd>G</kbd></td><td>Rankings (goals, man of the match, average rating)</td></tr>
             <tr><td><kbd>M</kbd></td><td>Market</td></tr>
             <tr><td><kbd>H</kbd></td><td>History</td></tr>
             <tr><td><kbd>R</kbd></td><td>Trophy Room</td></tr>

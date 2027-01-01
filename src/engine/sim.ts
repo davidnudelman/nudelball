@@ -20,6 +20,7 @@
  */
 
 import type {
+  Line,
   AttrKey, MatchEvent, MatchPlay, PitchPoint, Player, PlayerAttrs, PlaySegment,
   Position, TacticPlan, Team, TeamTalkEffect, Zone,
 } from '../types';
@@ -1116,14 +1117,36 @@ export const computeStats = (sim: MatchSim): MatchStats => {
 };
 
 /**
- * A 1-10 match rating for a player, built from what he actually did.
- *
- * @param p - The player
+ * How each line is marked: a starting point, what a clean sheet is worth,
+ * what each goal conceded costs and what each save earns. Without this,
+ * busy keepers outrank everyone and full backs never get noticed.
  */
-export const ratingOf = (p: SimPlayer): number => {
+const RATING_BY_LINE: Readonly<Record<Line, { base: number; cleanSheet: number; conceded: number; save: number }>> = {
+  GK: { base: 6.2, cleanSheet: 0.7, conceded: 0.35, save: 0.2 },
+  DEF: { base: 6.2, cleanSheet: 0.8, conceded: 0.15, save: 0 },
+  MID: { base: 6.2, cleanSheet: 0.2, conceded: 0, save: 0 },
+  STR: { base: 5.7, cleanSheet: 0, conceded: 0, save: 0 },
+};
+
+/** Wide players see less of the ball than the men inside them. */
+const WIDE_BONUS = 0.3;
+const WIDE: readonly Position[] = ['DL', 'DR', 'ML', 'MR'];
+
+/**
+ * A 1-10 match rating for a player, built from what he actually did and,
+ * for keepers and defenders, what the other side scored.
+ *
+ * @param sim - The match
+ * @param p   - A player who appeared in it
+ */
+export const ratingOf = (sim: MatchSim, p: SimPlayer): number => {
+  const line = RATING_BY_LINE[lineOf(p.pos)];
+  const conceded = sim.home.appeared.includes(p) ? sim.awayGoals : sim.homeGoals;
   const passPct = p.passes > 3 ? p.passesOk / p.passes : 0.7;
-  const raw = 6 + p.goals * 1.1 + p.assists * 0.7 + p.tackles * 0.12 + p.saves * 0.3
+  const raw = line.base + (WIDE.includes(p.pos) ? WIDE_BONUS : 0)
+    + p.goals * 1.1 + p.assists * 0.7 + p.tackles * 0.12 + p.saves * line.save
     + (passPct - 0.7) * 2 + Math.min(p.shots, 4) * 0.08
+    + (conceded === 0 ? line.cleanSheet : -conceded * line.conceded)
     - (p.sentOff ? 2 : 0) - p.yellows * 0.3;
   return Math.round(clamp(raw, 3, 10) * 10) / 10;
 };

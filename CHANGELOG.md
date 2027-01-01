@@ -2,6 +2,25 @@
 
 All notable changes to Park the Bus will be documented in this file.
 
+## [1.4.0] - 2027-01-01
+
+Man of the Match. Careers started in 1.2 or 1.3 carry on. Ratings count from the first match played in 1.4.
+
+### Added
+- **Man of the match** on the full-time report, with his rating. Equal ratings go to the winning side, then goals, then assists
+- **Rankings** replaces Top Goals: goals, man of the match awards and average rating, filtered by division. An average needs a third of the weeks played to qualify
+- **Player profile**: average rating for the last three matches, the season and the career, and man of the match awards
+- **Artwork**: five versions each of the match day, win, draw and defeat paintings. No version shows twice in a row
+
+### Changed
+- **Match ratings** are fairer across positions. Keepers and defenders gain from a clean sheet and lose for goals conceded, saves count a little less, strikers start lower, and wide players get a small lift. Keepers used to average 7.5 and full backs 6.2; now every position averages between 6.8 and 7.1
+
+### Fixed
+- On a phone the full-time report, half-time and bench dialogs use the whole screen instead of the small pitch area
+- On a phone the league table, rankings and line-ups fit the screen. The wide tables also pushed the team talk panel off the edge
+- Man of the match could go to the second-best player, because a random amount was added to each rating
+- Position colours were missing on the match screen and the player profile since the eight positions came in
+
 ## [1.3.0] - 2027-01-01
 
 Keeping Up. Careers started in 1.2 carry on.

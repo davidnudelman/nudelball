@@ -12,8 +12,11 @@
  * @module ui/art
  */
 
-/** The slots the stylesheets know how to use. The file name is the slot name. */
-export const ART_SLOTS = ['welcome', 'office', 'matchday', 'cup', 'sacked', 'victory', 'defeat'] as const;
+/**
+ * The slots the stylesheets know how to use. The file name is the slot
+ * name; extra versions of the same slot add a number (`victory-2`).
+ */
+export const ART_SLOTS = ['welcome', 'office', 'matchday', 'cup', 'sacked', 'victory', 'draw', 'defeat'] as const;
 
 /** A slot that artwork can fill. */
 export type ArtSlot = typeof ART_SLOTS[number];
@@ -41,15 +44,39 @@ const OFFICE_ART: Readonly<Record<string, string>> = Object.fromEntries(
 export const officeArtUrl = (name: string): string | null => OFFICE_ART[name.toLowerCase()] || null;
 
 /**
- * Find the image for each slot.
+ * Find the images for each slot, in file order.
  *
- * @returns Slot name to URL, for the slots that have a file
+ * @returns Slot name to URLs, for the slots that have at least one file
  */
-export const findArt = (): Partial<Record<ArtSlot, string>> =>
-  Object.entries(FILES).reduce<Partial<Record<ArtSlot, string>>>((found, [path, url]) => {
-    const name = path.split('/').pop()!.replace(/\.[a-z]+$/i, '').toLowerCase();
-    return (ART_SLOTS as readonly string[]).includes(name) ? { ...found, [name]: url } : found;
+export const findArt = (): Partial<Record<ArtSlot, string[]>> =>
+  Object.entries(FILES).reduce<Partial<Record<ArtSlot, string[]>>>((found, [path, url]) => {
+    const name = path.split('/').pop()!.replace(/(-\d+)?\.[a-z]+$/i, '').toLowerCase() as ArtSlot;
+    return ART_SLOTS.includes(name) ? { ...found, [name]: [...(found[name] ?? []), url] } : found;
   }, {});
+
+/** What each slot is showing now, so the next pick can differ. */
+const showing: Partial<Record<ArtSlot, string>> = {};
+
+/** Put one image in a slot. */
+const showArt = (slot: ArtSlot, url: string): void => {
+  const root = document.documentElement;
+  showing[slot] = url;
+  root.style.setProperty('--art-' + slot, 'url("' + url + '")');
+  root.classList.add('has-art-' + slot);
+};
+
+/**
+ * Pick one of several images at random, never the one shown last time.
+ *
+ * @param urls    - The versions to choose from
+ * @param current - The one on screen now, if any
+ * @param random  - Random source in [0, 1), replaceable in tests
+ */
+export const pickVariant = (urls: readonly string[], current?: string, random: () => number = Math.random): string => {
+  const fresh = urls.filter(url => url !== current);
+  const pool = fresh.length ? fresh : urls;
+  return pool[Math.floor(random() * pool.length)];
+};
 
 /**
  * Publish the artwork to CSS: `--art-<slot>` holds the image and the
@@ -58,12 +85,24 @@ export const findArt = (): Partial<Record<ArtSlot, string>> =>
  * @returns The slots that were filled
  */
 export const applyArt = (): ArtSlot[] => {
-  const root = document.documentElement;
   const found = findArt();
   const slots = Object.keys(found) as ArtSlot[];
-  slots.forEach((slot) => {
-    root.style.setProperty('--art-' + slot, 'url("' + found[slot] + '")');
-    root.classList.add('has-art-' + slot);
-  });
+  slots.forEach(slot => showArt(slot, found[slot]![0]));
   return slots;
+};
+
+/**
+ * New scenery for a new match: a fresh picture behind the scoreboard and
+ * for each way it can end. The endings are fetched now, so the painting
+ * is ready at the final whistle.
+ */
+export const rollMatchArt = (): void => {
+  const found = findArt();
+  for (const slot of ['matchday', 'victory', 'draw', 'defeat'] as const) {
+    const urls = found[slot];
+    if (!urls) continue;
+    const url = pickVariant(urls, showing[slot]);
+    showArt(slot, url);
+    if (slot !== 'matchday') new Image().src = url;
+  }
 };

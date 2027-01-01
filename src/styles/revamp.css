@@ -202,14 +202,15 @@ body.match-active #match-sim { max-width: 1280px; }
 .lm-pitch { display: block; width: 100%; }
 
 .lm-overlay {
-  position: absolute;
+  /* The whole screen, not just the pitch: reports are taller than the pitch. */
+  position: fixed;
   inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   background: rgba(6, 10, 14, 0.72);
   padding: var(--sp-sm);
-  z-index: 5;
+  z-index: 250;
 }
 .lm-overlay[hidden] { display: none; }
 
@@ -228,6 +229,7 @@ body.match-active #match-sim { max-width: 1280px; }
 .lm-dialog-title { font-size: 1.25rem; font-weight: 800; margin-bottom: 4px; }
 .lm-dialog-title.win { color: var(--green); }
 .lm-dialog-title.loss { color: var(--red); }
+.lm-dialog-title.draw { color: var(--yellow); }
 .lm-dialog-sub { color: var(--text-dim); font-size: 0.82rem; margin: 4px 0; }
 .lm-break-score { font-size: 1.05rem; font-weight: 700; margin: 6px 0; }
 .lm-dialog .lm-btn { margin-top: var(--sp-sm); }
@@ -266,6 +268,11 @@ body.match-active #match-sim { max-width: 1280px; }
 .lm-rating-val { font-weight: 700; font-variant-numeric: tabular-nums; }
 .lm-rating-val.hi { color: var(--green); }
 .lm-rating-val.lo { color: var(--red); }
+.lm-motm { color: var(--gold); vertical-align: -1px; }
+.pp-rating-note { display: block; margin-top: 2px; font-size: 0.72rem; color: var(--text-dim); }
+.ranking-note { margin: 0 0 var(--sp-sm); font-size: 0.78rem; color: var(--text-dim); }
+.scorers-table .games { text-align: center; color: var(--text-dim); }
+.scorers-table tr.mine td { background: var(--accent-glow); }
 
 .lm-pens { display: grid; grid-template-columns: 1fr 1.4fr; align-items: center; gap: 8px; margin: 6px 0; text-align: right; font-weight: 600; }
 .lm-pen-row { display: flex; gap: 5px; flex-wrap: wrap; min-height: 16px; }
@@ -594,14 +601,20 @@ html.has-art-sacked .sacked-card {
   background-position: right center;
 }
 
-html.has-art-victory .lm-dialog:has(.lm-dialog-title.win),
-html.has-art-defeat .lm-dialog:has(.lm-dialog-title.loss) {
-  background-size: 100% 130px;
-  background-repeat: no-repeat;
-  padding-top: 138px;
+/* Full-time report: a painting for the result, edge to edge across the top. */
+.lm-report-art { display: none; }
+html.has-art-victory .lm-report-art.win,
+html.has-art-draw .lm-report-art.draw,
+html.has-art-defeat .lm-report-art.loss {
+  display: block;
+  height: 165px;
+  margin: calc(-1 * var(--sp-md)) calc(-1 * var(--sp-md)) var(--sp-sm);
+  background-size: cover;
+  background-position: center;
 }
-html.has-art-victory .lm-dialog:has(.lm-dialog-title.win) { background-image: var(--art-victory); }
-html.has-art-defeat .lm-dialog:has(.lm-dialog-title.loss) { background-image: var(--art-defeat); }
+html.has-art-victory .lm-report-art.win { background-image: var(--art-victory); }
+html.has-art-draw .lm-report-art.draw { background-image: var(--art-draw); }
+html.has-art-defeat .lm-report-art.loss { background-image: var(--art-defeat); }
 
 @media (max-width: 600px) {
   html.has-art-office .hub-banner,
@@ -685,4 +698,36 @@ html.has-art-defeat .lm-dialog:has(.lm-dialog-title.loss) { background-image: va
   border: 0;
   padding: 0;
   font-family: inherit;
+}
+
+/* ================================================================
+   PHONE LAYOUT (1.4)
+   Nothing may be wider than the screen: one wide table stretches the
+   whole page on a phone, and every pop-up with it.
+   ================================================================ */
+.pp-stat-card .ps-val { display: block; }
+.lm-dialog .motm-banner { margin-bottom: var(--sp-sm); }
+
+@media (max-width: 900px) {
+  .lm-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .league-table { font-size: 0.78rem; }
+  .league-table th,
+  .league-table td { padding: 8px 4px; }
+
+  .scorers-table { font-size: 0.78rem; }
+  #scorers-card { overflow-x: auto; }
+  .scorers-table th,
+  .scorers-table td { padding: 8px 4px; }
+  .scorers-table th { letter-spacing: 0; font-size: 0.66rem; }
+  .scorers-table .rank { width: 22px; }
+  .scorers-table th:nth-child(2),
+  .scorers-table .sc-avatar { display: none; }
+  .scorers-table .team-plate { min-width: 0; padding: 3px 6px; font-size: 0.68rem; letter-spacing: 0; }
+  /* Long city names take two lines, and rows keep their value on screen. */
+  .scorers-table .team-plate,
+  .scorers-table .team-plate * { white-space: normal; }
+  .scorers-table .scorer-badge { margin: 0; }
 }

@@ -875,6 +875,11 @@ export const ON_FIRE_BONUS = 1.08;
    MAN OF THE MATCH (#excitement)
    ================================================================ */
 
+/** Matches in a player's recent average rating */
+export const RECENT_RATINGS = 3;
+/** Share of the league weeks played that a player must appear in to rank by average rating */
+export const RANKING_MIN_SHARE = 1 / 3;
+
 /** MOTM is tracked per fixture — stored transiently on the fixture */
 export const MOTM_GOAL_WEIGHT = 3;
 export const MOTM_FORM_WEIGHT = 1;

@@ -70,6 +70,7 @@ import {
 import { getOopPenalty, playerOvr, rand, clamp, pick } from './player';
 import { decayAttribute, trainAttribute } from './attributes';
 import { createMatch, playToEnd, ratingOf, staminaAfter, winnerOf } from './sim';
+import { manOfTheMatch, recordRating } from './ratings';
 import type { MatchSim, SideOptions, SimSide } from './sim';
 import { DEFAULT_PLAN, PLAN_PRESETS, aiPlanFor, clonePlan } from './tactics';
 
@@ -920,6 +921,7 @@ export interface ResultSink {
   injuries?: MatchInjury[];
   motm?: string;
   motmTeamId?: number;
+  motmRating?: number;
 }
 
 /** Options for starting a match. */
@@ -1099,17 +1101,15 @@ export const finalizeMatch = (sim: MatchSim, f: ResultSink, G: GameState, league
   applyCardSuspensions(homeTeam, f.events);
   applyCardSuspensions(awayTeam, f.events);
 
-  /* Man of the match: best rating on the pitch. */
-  let best: { name: string; teamId: number; rating: number } | null = null;
-  for (const side of [sim.home, sim.away]) {
-    for (const sp of side.appeared) {
-      const rating = ratingOf(sp) + Math.random() * 0.2;
-      if (!best || rating > best.rating) best = { name: sp.name, teamId: side.teamId, rating };
-    }
+  /* Ratings: every player's record, and the best of them is man of the match. */
+  const best = manOfTheMatch(sim);
+  for (const sp of [...sim.home.appeared, ...sim.away.appeared]) {
+    recordRating(sp.ref, ratingOf(sim, sp), sp === best?.player);
   }
   if (best) {
-    f.motm = best.name;
+    f.motm = best.player.name;
     f.motmTeamId = best.teamId;
+    f.motmRating = best.rating;
   }
 
   updateOnFireStatus(homeTeam);
