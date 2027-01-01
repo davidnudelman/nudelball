@@ -23,7 +23,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
       "A player in another spot of his own line (a left back at centre back) loses 5%. One line away still costs 10%",
       "Specializations pay in the right spot: +5% for a playmaker at MC, a creator at ML or MR, a ball winner at DC or MC, an anchor in goal or at DC, a target man at ST, a speedster at DL, DR, ML, MR or ST",
       "Signing fees are about ten times higher and rise 11% with every skill point: $25,000 for an average player, $71,000 at skill 40, $201,500 at skill 50. Young players cost more, veterans less",
-      "Gate receipts are four times higher. Prize money, sponsors, starting budgets, facilities, scouting and cup prizes are eight times higher. Wages are unchanged",
+      "Gate receipts are four times higher. Prize money, sponsors and cup prizes are six times higher. Starting budgets, facilities and scouting are eight times higher. Wages are unchanged",
     ],
   },
   {

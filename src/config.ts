@@ -420,20 +420,20 @@ export const DIV_DRAW_BONUS: Readonly<Record<number, number>> = {
 
 /** Prize money awarded at season end for various achievements */
 export const PRIZE_MONEY: Readonly<PrizeMoney> = {
-  div1Champion: 4000,
-  div1RunnerUp: 800,
-  promotionBonus: 20000,
-  avoidRelegation: 4000,
-  relegation: 2000,
+  div1Champion: 3000,
+  div1RunnerUp: 600,
+  promotionBonus: 15000,
+  avoidRelegation: 3000,
+  relegation: 1500,
 } as const;
 
 /** One-time payment to relegated teams to cushion the financial blow */
-export const PARACHUTE_PAYMENT = 12000;
+export const PARACHUTE_PAYMENT = 9000;
 
 /** Solidarity payments: top Div 1 teams pay, distributed to Div 3-4 teams */
 export const SOLIDARITY_PAYMENT: Readonly<SolidarityPayment> = {
-  min: 4000,
-  max: 8000,
+  min: 3000,
+  max: 6000,
 } as const;
 
 /** Target squad size for AI teams by division (AI will buy/sell to reach this) */
@@ -686,9 +686,9 @@ export const POSITIONAL_POWER_WEIGHT = 0.20;
 
 /** Available sponsorship tiers */
 export const SPONSORSHIP_TIERS: readonly Sponsorship[] = [
-  { tier: 'small', incomePerSeason: 10000, requiredDiv: 4 },
-  { tier: 'medium', incomePerSeason: 16000, requiredDiv: 3 },
-  { tier: 'large', incomePerSeason: 30000, requiredDiv: 1 },
+  { tier: 'small', incomePerSeason: 7500, requiredDiv: 4 },
+  { tier: 'medium', incomePerSeason: 12000, requiredDiv: 3 },
+  { tier: 'large', incomePerSeason: 22500, requiredDiv: 1 },
 ] as const;
 
 /* ================================================================
@@ -973,10 +973,10 @@ export const CUP_ROUND_KEYS: readonly string[] = [
 ] as const;
 
 /** Prize for winning a tie in each round (the last entry is the trophy itself). */
-export const CUP_WIN_PRIZES: readonly number[] = [2000, 3200, 5600, 9600, 16000, 36000] as const;
+export const CUP_WIN_PRIZES: readonly number[] = [1500, 2400, 4200, 7200, 12000, 27000] as const;
 
 /** Consolation for losing the final. */
-export const CUP_RUNNER_UP_PRIZE = 12000;
+export const CUP_RUNNER_UP_PRIZE = 9000;
 
 /* ================================================================
    1.0 — TRANSFER WINDOWS
@@ -1006,7 +1006,7 @@ export const GATE_BASE: Readonly<Record<number, number>> = { 1: 7600, 2: 5800, 3
  * even steps to `LEAGUE_PRIZE_FLOOR` of it for the bottom club. Higher
  * divisions pay more, so promotion is worth chasing.
  */
-export const LEAGUE_PRIZE_TOP: Readonly<Record<number, number>> = { 1: 56000, 2: 40000, 3: 28000, 4: 20000 } as const;
+export const LEAGUE_PRIZE_TOP: Readonly<Record<number, number>> = { 1: 42000, 2: 30000, 3: 21000, 4: 15000 } as const;
 
 /** Share of the top prize paid to the club that finishes last. */
 export const LEAGUE_PRIZE_FLOOR = 0.25;

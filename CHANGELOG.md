@@ -13,7 +13,8 @@ Left, Right and Centre. Old saves are not compatible: start a new career.
 - **Specializations** give +5% in the right spot and nothing elsewhere. Playmaker: MC. Creator: ML, MR. Ball winner: DC, MC. Anchor: GK, DC. Target man: ST. Speedster: DL, DR, ML, MR, ST. The old bonus for matching a team tactic is gone
 - **Signing fees**: $25,000 for an average player (skill 30) in his prime, 11% more for each skill point above that and 11% less for each point below. Age 21 and under costs 25% more, 29 to 31 costs 20% less, 32 and over 45% less. Selling still returns 65%
 - **Gate receipts** are four times higher: $7,600 / $5,800 / $4,200 / $3,000 base per home game in Divisions 1 to 4
-- **Prize money, sponsors, starting budgets, facility and scouting costs, cup prizes, parachute and solidarity payments** are eight times higher. Wages and TV money are unchanged
+- **Prize money, sponsors, cup prizes, parachute and solidarity payments** are six times higher
+- **Starting budgets, facility and scouting costs** are eight times higher. Wages and TV money are unchanged
 
 ## [1.1.0] - 2026-12-31
 
